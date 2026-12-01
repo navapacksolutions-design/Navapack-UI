@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@config "../erp.tailwind.config.ts";
 
 :root {
   --font-heading: 'Sora', sans-serif;

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -51,7 +52,7 @@ interface Staff {
 }
 
 const ADMIN_KEY = APPS_SCRIPT_ADMIN_KEY;
-const LOCAL_PRODUCTS_API_URL = "https://api.navapacksolutions.com/api/products/";
+const LOCAL_PRODUCTS_API_URL = `${API_BASE_URL}/products/`;
 
 type ApiResponse<T> = {
   success: boolean;

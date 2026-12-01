@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useMemo, useEffect } from 'react';
 import './marketingTheme.css';
 import navapackLogo from '../assets/Nava-logo.png';
@@ -26,16 +27,16 @@ const INITIAL_PRODUCTS = [
   'Biodegradable Carrier Bags', 'Industrial Shrink Wrap'
 ];
 
-const PIPELINE_API_URL = 'https://api.navapacksolutions.com/api/pipeline/';
-const ACTIVITY_API_URL = 'https://api.navapacksolutions.com/api/daily-activities/';
-const SALESPERSON_API_URL = 'https://api.navapacksolutions.com/api/salespersons/';
-const PRODUCT_SERVICE_API_URL = 'https://api.navapacksolutions.com/api/product-services/';
-const SALES_STAGE_API_URL = 'https://api.navapacksolutions.com/api/sales-stages/';
-const ACTIVITY_TYPE_API_URL = 'https://api.navapacksolutions.com/api/activity-types/';
-const UNIT_API_URL = 'https://api.navapacksolutions.com/api/units/';
-const DASHBOARD_METRICS_API_URL = 'https://api.navapacksolutions.com/api/dashboard-metrics/';
-const REPORTS_API_URL = 'https://api.navapacksolutions.com/api/reports/';
-const AUDIT_LOGS_API_URL = 'https://api.navapacksolutions.com/api/audit-logs/';
+const PIPELINE_API_URL = `${API_BASE_URL}/pipeline/`;
+const ACTIVITY_API_URL = `${API_BASE_URL}/daily-activities/`;
+const SALESPERSON_API_URL = `${API_BASE_URL}/salespersons/`;
+const PRODUCT_SERVICE_API_URL = `${API_BASE_URL}/product-services/`;
+const SALES_STAGE_API_URL = `${API_BASE_URL}/sales-stages/`;
+const ACTIVITY_TYPE_API_URL = `${API_BASE_URL}/activity-types/`;
+const UNIT_API_URL = `${API_BASE_URL}/units/`;
+const DASHBOARD_METRICS_API_URL = `${API_BASE_URL}/dashboard-metrics/`;
+const REPORTS_API_URL = `${API_BASE_URL}/reports/`;
+const AUDIT_LOGS_API_URL = `${API_BASE_URL}/audit-logs/`;
 
 const normalizeMasterOptionList = (items) =>
   Array.isArray(items)
@@ -848,7 +849,7 @@ export default function App({ onLogout, department = 'marketing', user = {} }) {
     }
   };
   useEffect(() => {
-  authenticatedFetch('https://api.navapacksolutions.com/api/pipeline/')
+  authenticatedFetch(`${API_BASE_URL}/pipeline/`)
     .then(response => {
       if (!response.ok) {
         throw new Error('Failed to fetch pipeline data');

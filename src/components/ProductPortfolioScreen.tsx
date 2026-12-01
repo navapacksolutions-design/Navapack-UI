@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScreenId, TransitionType, ProductItem } from '../types';
 
@@ -26,7 +27,7 @@ export const ProductPortfolioScreen: React.FC<ProductPortfolioScreenProps> = ({ 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await fetch('https://api.navapacksolutions.com/api/products/');
+        const response = await fetch(`${API_BASE_URL}/products/`);
         
         if (!response.ok) {
           throw new Error(`Failed to load products (Status: ${response.status})`);

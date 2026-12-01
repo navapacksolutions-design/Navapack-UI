@@ -1,0 +1,234 @@
+
+@reference "../index.css";
+
+body {
+  @apply text-ink antialiased;
+}
+
+@media screen {
+  table thead,
+  table thead tr,
+  table thead :is(th, td),
+  #finance-workspace table thead :is(th, td) {
+    @apply border-emerald-800 bg-emerald-700 text-sm font-semibold text-white;
+  }
+}
+
+/* Sidebar navigation has its own scale, separate from page actions. */
+.sidebar-navigation {
+  scrollbar-width: none;
+}
+
+.sidebar-navigation::-webkit-scrollbar {
+  display: none;
+}
+
+.sidebar-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+  text-align: left;
+}
+
+.sidebar-nav-link > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+
+button.sidebar-sign-out {
+  width: 100%;
+  min-height: 2.5rem;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+/* Shared action colors, including links presented as buttons. */
+@media screen {
+  /* Inline actions in mixed-content forms need spacing without changing the
+     surrounding form, card or document layout. Flex groups use gap instead. */
+  .spaced-actions > :where(button, a, [role="button"]) {
+    margin-inline-end: 0.75rem;
+    margin-block-end: 0.5rem;
+  }
+
+  /* Unlayered sizing keeps legacy page utilities on the same action scale.
+     Minimum heights allow long labels to wrap without clipping. */
+  :where(button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"], a[class*="rounded"][class*="px-"][class*="py-"]) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    justify-self: start;
+    gap: 0.5rem;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    min-height: var(--button-min-height, 2.375rem);
+    padding: var(--button-padding, 0.5rem 0.875rem);
+    border-radius: 0.5rem;
+    font-size: var(--button-font-size, 0.875rem);
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-align: center;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :is(td, [role="cell"]) :is(button, a[class*="rounded"][class*="px-"][class*="py-"]),
+  button.text-xs {
+    --button-min-height: 2rem;
+    --button-padding: 0.375rem 0.625rem;
+    --button-font-size: 0.75rem;
+  }
+
+  button[data-button-icon] {
+    width: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  button[class~="min-h-12"] { --button-min-height: 3rem; }
+
+  :is(button, a[class*="rounded"][class*="px-"][class*="py-"]) > svg {
+    flex-shrink: 0;
+  }
+
+  :is(button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"], a[class*="rounded"][class*="px-"][class*="py-"]):not(:where(#finance-workspace *)) {
+    background-color: #15803d !important;
+    background-image: none !important;
+    border-color: #15803d !important;
+    color: #fff !important;
+  }
+
+  :is(button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"], a[class*="rounded"][class*="px-"][class*="py-"]):not(:where(#finance-workspace *)):hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: #166534 !important;
+    border-color: #166534 !important;
+  }
+
+  :is(button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"]):is(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+@keyframes weave { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(36px, 28px, 0); } }
+@keyframes orbit { to { transform: rotate(360deg); } }
+@keyframes pulse-point { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.12); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes shake-once { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.animate-weave { animation: weave 22s linear infinite; }
+.animate-orbit { animation: orbit 12s linear infinite; transform-origin: center; }
+.animate-pulse-point { animation: pulse-point 2.8s ease-in-out infinite; transform-origin: center; }
+.animate-rise-in { animation: rise-in .55s cubic-bezier(.2,.8,.2,1) both; }
+.animate-shake-once { animation: shake-once .35s ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+
+:focus-visible {
+  outline: 2px solid #2e7db5;
+  outline-offset: 2px;
+}
+
+/* A customer estimate prints only its public projection, never the internal costing behind it. */
+@media print {
+  body:has(.customer-estimate) * { visibility: hidden; }
+  body:has(.customer-estimate) .customer-estimate,
+  body:has(.customer-estimate) .customer-estimate * { visibility: visible; }
+  body:has(.customer-estimate) .estimate-overlay { position: absolute; inset: 0; padding: 0; background: white; overflow: visible; }
+  body:has(.customer-estimate) .customer-estimate { box-shadow: none; margin: 0; max-width: none; width: 100%; }
+}
+
+/* QC reports export only the selected report, with expanded findings. */
+@media print {
+  body:has(.qc-report) aside, body:has(.qc-report) nav, body:has(.qc-report) button { display: none !important; }
+  body:has(.qc-report) .qc-report details > * { display: block !important; }
+  body:has(.qc-report) .qc-report { width: 100%; }
+}
+
+.quotation-grid th, .quotation-grid td { border: 1px solid black; }
+@page quotation { size: A4 portrait; margin: 14mm; }
+@media print {
+  body:has(.quotation-sheet) * { visibility: hidden; }
+  body:has(.quotation-sheet) .quotation-sheet,
+  body:has(.quotation-sheet) .quotation-sheet * { visibility: visible; }
+  body:has(.quotation-sheet) .quotation-overlay { position: absolute; inset: 0; padding: 0; background: white; overflow: visible; }
+  body:has(.quotation-sheet) .quotation-sheet { page: quotation; box-shadow: none; border-radius: 0; padding: 0; margin: 0; width: 100%; max-width: none; }
+  .quotation-sheet thead { display: table-header-group; }
+  .quotation-sheet tr { break-inside: avoid; }
+  .quotation-sheet .overflow-x-auto { overflow: visible; }
+}
+
+[data-dashboard-theme="dark"] {
+  background: radial-gradient(circle at 72% 0%, #234738, #101e1a 70%);
+  color-scheme: dark;
+}
+
+[data-dashboard-theme="dark"] .dashboard-workspace {
+  --color-ink: #e2ede8;
+  --color-navy: #b9d9ff;
+  --color-gray-400: #a6bab2;
+  --color-gray-500: #aebfb8;
+  --color-gray-600: #bdccc6;
+  --color-gray-700: #d1ded8;
+  --color-gray-800: #e0ebe6;
+  --color-gray-900: #edf6f2;
+  --color-slate-500: #aebfb8;
+  --color-slate-600: #bdccc6;
+  --color-surface: #192923;
+  background: #111d19;
+  color: var(--color-ink);
+}
+
+[data-dashboard-theme="dark"] .dashboard-workspace :is(.bg-white, .bg-gray-50, .bg-slate-50, .finance-navigation, .finance-metric) {
+  background-color: #1b2c25;
+}
+
+[data-dashboard-theme="dark"] .dashboard-workspace .bg-navy {
+  background-color: #294a70;
+}
+
+[data-dashboard-theme="dark"] .dashboard-workspace :is(.rounded-card, .border-b, .finance-navigation, .finance-metric) {
+  border-color: #354b41;
+}
+
+[data-dashboard-theme="dark"] .dashboard-workspace > div:first-child :is(button, span.text-xs) {
+  color: #c2d7cd;
+}
+
+[data-dashboard-theme="dark"] .dashboard-workspace > div:first-child button:hover {
+  background: #263c32;
+}
+
+[data-dashboard-theme="dark"] #finance-workspace {
+  color: #e2ede8;
+}
+
+[data-dashboard-theme="dark"] #finance-workspace :is(label, .finance-metric > span, .finance-metric > small) {
+  color: #afc3b9;
+}
+
+[data-dashboard-theme="dark"] #finance-workspace :is(input:not([type="checkbox"]), select, table th, table tbody tr:hover) {
+  background: #23372e;
+  color: #e2ede8;
+  border-color: #354b41;
+}
+
+[data-dashboard-theme="dark"] #finance-workspace table td {
+  border-color: #354b41;
+}

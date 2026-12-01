@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import { authenticatedFetch } from './tokenAuth';
 
 export type ReportFormat = 'excel' | 'pdf';
@@ -30,7 +31,7 @@ export async function downloadReport(fromDate: string, toDate: string, format: R
   const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
   if (salespersonId) params.set('salesperson', salespersonId);
   const response = await authenticatedFetch(
-    `https://api.navapacksolutions.com/api/reports/export/${format}/?${params}`,
+    `${API_BASE_URL}/reports/export/${format}/?${params}`,
     { method: 'GET', signal },
   );
   if (!response.ok) {

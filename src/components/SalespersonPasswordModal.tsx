@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useEffect, useRef, useState } from 'react';
 import { authenticatedFetch } from '../services/tokenAuth';
 
@@ -22,7 +23,7 @@ export function SalespersonPasswordModal({ person, onClose }: { person: { id: nu
     busy.current = true;
     setSaving(true);
     try {
-      const response = await authenticatedFetch('https://api.navapacksolutions.com/api/salespersons/' + person.id + '/password/', {
+      const response = await authenticatedFetch(`${API_BASE_URL}/salespersons/` + person.id + '/password/', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ new_password: password, confirm_password: confirm }),
       });

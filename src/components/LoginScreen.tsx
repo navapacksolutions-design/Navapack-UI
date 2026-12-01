@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState } from 'react';
 import { authenticatedFetch, clearAuthToken, saveAuthToken } from '../services/tokenAuth';
 // Import the logo image directly from your assets folder:
@@ -19,8 +20,6 @@ interface LoginScreenProps {
   onNavigateToSignup?: () => void;
 }
 
-// Change this if your frontend isn't running against a local backend.
-const API_BASE_URL = 'https://api.navapacksolutions.com/api';
 const LOGIN_API_URL = `${API_BASE_URL}/login/`;
 const USERS_API_URL = `${API_BASE_URL}/users/`;
 
@@ -149,6 +148,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onNavigateToS
             {error}
           </div>
         )}
+
+        <div className="mb-6 grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-1" aria-label="Login portal">
+          <span className="rounded-lg bg-white/15 px-4 py-3 text-center text-sm font-semibold" aria-current="page">Navapack Login</span>
+          <a href="/erp/login" className="rounded-lg px-4 py-3 text-center text-sm font-semibold text-emerald-300 hover:bg-white/10">ERP Login</a>
+        </div>
 
         {/* Form Fields */}
         <form onSubmit={submit} className="space-y-4">

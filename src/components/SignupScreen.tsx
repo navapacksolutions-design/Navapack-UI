@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState } from 'react';
 import logo from '../../assets/Nava-logo.png';
 
@@ -54,7 +55,7 @@ export const SignupScreen: React.FC<SignupScreenProps> = ({ onSignupSuccess, onN
     setLoading(true);
 
     try {
-      const response = await fetch('https://api.navapacksolutions.com/api/signup/', {
+      const response = await fetch(`${API_BASE_URL}/signup/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
