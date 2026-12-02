@@ -64,3 +64,7 @@ linked machines must be reassigned before deleting their department. Selecting
 a machine in daily production shows its department automatically.
 Only Waste (kg) is required in daily production; all other fields are optional,
 with the date defaulting to today. Apply backend migrations 0017 and 0018.
+
+Daily entries now receive an automatic `ROLL-YYYYMMDD-NNNN` roll number on save.
+Machines offers Add / edit supported processes without losing the machine draft.
+Apply backend migrations 0019 and 0020 before using these features.
