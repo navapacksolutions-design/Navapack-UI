@@ -68,3 +68,9 @@ with the date defaulting to today. Apply backend migrations 0017 and 0018.
 Daily entries now receive an automatic `ROLL-YYYYMMDD-NNNN` roll number on save.
 Machines offers Add / edit supported processes without losing the machine draft.
 Apply backend migrations 0019 and 0020 before using these features.
+
+**Inventory → Spares → Monthly ledger & Excel** opens the monthly spares report:
+opening + IN − OUT = closing, with automatic carry-forward, effective-date unit
+prices and closing amounts. Download Excel exports all matching spare rows and
+dated transactions. Add Spare includes Quantity date for historical opening
+requests. Apply backend migration 0021 and deploy the updated frontend/backend.
