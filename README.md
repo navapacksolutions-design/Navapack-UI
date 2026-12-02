@@ -57,3 +57,10 @@ Existing Configuration machines appear in this register too. Backend migrations
 This integration retains the source ERP's workflow limitations: some modules
 still include session-only/sample state. It does not enable external Frappe SSO,
 Finance gateway access, email or WhatsApp delivery without server configuration.
+
+Machines link to existing Masters departments by ID. Administrators can add,
+rename and delete unused departments in `/erp/masters?section=departments`;
+linked machines must be reassigned before deleting their department. Selecting
+a machine in daily production shows its department automatically.
+Only Waste (kg) is required in daily production; all other fields are optional,
+with the date defaulting to today. Apply backend migrations 0017 and 0018.

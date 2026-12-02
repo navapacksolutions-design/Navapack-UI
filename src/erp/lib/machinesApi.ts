@@ -1,11 +1,13 @@
 import { api } from './api';
+import type { JobProductionStage } from '@erp/types';
 
 export interface InventoryMachine {
   id: string; name: string; department: string; departmentId?: string; type: string; processIds: string[]; active: boolean;
   notes?: string;
 }
 export interface MachineRegister {
-  machines: InventoryMachine[]; processes: { id: string; name: string }[]; canAdd: boolean; canEdit: boolean;
+  machines: InventoryMachine[]; processes: JobProductionStage[]; canAdd: boolean; canEdit: boolean;
+  canAddProcess?: boolean; canEditProcess?: boolean;
 }
 export async function fetchMachines() {
   return (await api.get<MachineRegister>('/machines/', { timeout: 15000 })).data;
