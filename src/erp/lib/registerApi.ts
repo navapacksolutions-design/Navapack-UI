@@ -7,7 +7,7 @@ export interface RegisterItem {
   category?: string; minimum_stock?: string;
   stock?: { opening_stock: string | null; stock_in: string; stock_out: string; current_stock: string | null; below_minimum: boolean };
 }
-export type ItemInput = Omit<RegisterItem, 'id' | 'stock'> & { quantity?: string };
+export type ItemInput = Omit<RegisterItem, 'id' | 'stock'> & { quantity?: string; quantity_date?: string };
 export interface Capabilities { can_create: boolean; can_edit: boolean; can_post: boolean; posting_notice: string; can_view_movements?: boolean; can_open?: boolean; catalogue_version?: number }
 export interface Page<T> { count: number; next: string | null; previous: string | null; results: T[] }
 export interface SpareMovement { transaction_reference?: string | null; id: string; item: string; movement_type: 'IN' | 'OUT'; is_opening: boolean; quantity: string; unit: string; reference: string; recorded_by: number; created_at: string }
