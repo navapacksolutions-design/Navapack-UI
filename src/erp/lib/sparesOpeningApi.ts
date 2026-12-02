@@ -28,11 +28,11 @@ export const spareOpeningApi = {
   async request(item:string,body:Record<string,unknown>) { const data=(await api.post<SpareOpening>(`/spares/${item}/opening-requests/`,body,{timeout:15000})).data;if(!validOpening(data)||data.item!==item||data.submission_id!==body.submission_id)throw invalidSpareResponse();return data; },
   async review(id:string,body:Record<string,unknown>) { const data=(await api.post<SpareOpening>(`/spares/opening-requests/${id}/review/`,body,{timeout:15000})).data;if(!validOpening(data)||data.id!==id||data.status!==body.outcome||data.decision?.command_id!==body.command_id)throw invalidSpareResponse();return data; },
 };
-export function initializedSpares(items:SpareItem[],type:'IN'|'OUT') {
-  return items.filter(i=>i.is_active && i.stock?.opening_stock!=null && i.stock.current_stock!=null && (type==='IN'||Number(i.stock.current_stock)>0));
+export function initializedSpares(items:SpareItem[],type:'IN'|'OUT',allowOpening=false) {
+  return items.filter(i=>i.is_active && ((allowOpening && type==='IN' && i.stock?.opening_stock==null) || (i.stock?.opening_stock!=null && i.stock.current_stock!=null && (type==='IN'||Number(i.stock.current_stock)>0))));
 }
 export function sparePostingAvailable(caps:SpareCapabilities|null,items:SpareItem[],type:'IN'|'OUT') {
-  return Boolean(caps?.can_post && caps.spares_opening_version===1 && caps.schema_ready && initializedSpares(items,type).length);
+  return Boolean(caps?.can_post && caps.spares_opening_version===1 && caps.schema_ready && initializedSpares(items,type,!!caps.can_open).length);
 }
 export function spareFailure(error:unknown) {
   const e=error as {response?:{status:number;data?:unknown};message?:string};
