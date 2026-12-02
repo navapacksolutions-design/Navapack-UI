@@ -10,7 +10,7 @@ export interface RegisterItem {
 export type ItemInput = Omit<RegisterItem, 'id' | 'stock'> & { quantity?: string; quantity_date?: string };
 export interface Capabilities { can_create: boolean; can_edit: boolean; can_post: boolean; posting_notice: string; can_view_movements?: boolean; can_open?: boolean; catalogue_version?: number }
 export interface Page<T> { count: number; next: string | null; previous: string | null; results: T[] }
-export interface SpareMovement { transaction_reference?: string | null; id: string; item: string; movement_type: 'IN' | 'OUT'; is_opening: boolean; quantity: string; unit: string; reference: string; recorded_by: number; created_at: string }
+export interface SpareMovement { date?: string | null; transaction_reference?: string | null; id: string; item: string; movement_type: 'IN' | 'OUT'; is_opening: boolean; quantity: string; unit: string; reference: string; recorded_by: number; created_at: string }
 export const registerApi = {
   async list(kind: RegisterKind, params: Record<string, string>, page = 1) {
     return (await api.get<Page<RegisterItem>>(`/${kind}/`, { params: { ...params, page }, timeout: 15000 })).data;
