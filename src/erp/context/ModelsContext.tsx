@@ -5,7 +5,7 @@ import { MOCK_MODELS } from '@erp/lib/mockData';
 import { useAuth } from './AuthContext';
 import type { Model } from '@erp/types';
 import { reviseProductModel } from '@erp/lib/productModels';
-export interface Machine { id: string; name: string; department: string; type: string; active: boolean; processIds?: string[] }
+export interface Machine { id: string; name: string; department: string; departmentId?: string; type: string; active: boolean; processIds?: string[] }
 const Context = createContext<{ machines: Machine[]; addMachine: (machine: Omit<Machine, 'id'>) => Promise<void>; models: Model[]; versions: Model[]; saveModel: (model: Model) => Promise<Model>; processes: JobProductionStage[]; saveProcess: (process: JobProductionStage) => Promise<JobProductionStage>; error: string } | undefined>(undefined);
 export function ModelsProvider({ children }: { children: ReactNode }) {
   const [machines, setMachines] = useState<Machine[]>([]);

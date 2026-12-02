@@ -49,7 +49,8 @@ filters update the register and totals. Apply backend inventory migrations 0013
 and 0014 before use. Stock movements remain separate from production reporting.
 
 **Inventory → Machines** (`/erp/machines`) adds and edits the shared machine
-master, including department, type, supported processes, notes and active status. Active machines appear automatically
+master, including department, type, supported processes, notes and active status.
+The Department dropdown uses the existing Masters → Departments list. Active machines appear automatically
 in the new production entry dropdown; selecting one fills its supported process.
 Existing Configuration machines appear in this register too. Backend migrations
 0015 and 0016 add the production-entry relationship and machine permissions.

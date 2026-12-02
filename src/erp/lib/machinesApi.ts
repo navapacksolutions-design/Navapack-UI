@@ -1,7 +1,7 @@
 import { api } from './api';
 
 export interface InventoryMachine {
-  id: string; name: string; department: string; type: string; processIds: string[]; active: boolean;
+  id: string; name: string; department: string; departmentId?: string; type: string; processIds: string[]; active: boolean;
   notes?: string;
 }
 export interface MachineRegister {

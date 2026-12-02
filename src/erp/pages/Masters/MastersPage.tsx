@@ -1,4 +1,5 @@
-import { useSharedEntry } from '@erp/context/SharedEntriesContext';
+import { useSharedEntry, useSharedEntryAccess } from '@erp/context/SharedEntriesContext';
+import { fetchMachines } from '@erp/lib/machinesApi';
 import { UnitsManager } from './UnitsManager';
 import { UsersManager } from './UsersManager';
 import { useSearchParams } from 'react-router-dom';
@@ -59,12 +60,28 @@ const CONFIG_COLUMNS: Record<MasterKey, MasterColumn[]> = {
 
 export function MastersPage() {
   const [params] = useSearchParams();
-  const [selected, setSelected] = useState<MasterKey>(params.get("section") === "units" ? "units" : "items");
+  const initialSection = params.get('section') as MasterKey;
+  const [selected, setSelected] = useState<MasterKey>(['units', 'departments'].includes(initialSection) ? initialSection : 'items');
   const [items, setItems] = useSharedEntry<Item[]>('master-items', []);
   const { models } = useModels();
   const { customers, saveCustomer, customersLoading, customersError } = useCommercial();
   const [suppliers, setSuppliers] = useSharedEntry<Supplier[]>('master-suppliers', []);
   const [departments, setDepartments] = useSharedEntry<Department[]>('master-departments', []);
+  const departmentAccess = useSharedEntryAccess('master-departments');
+
+  function departmentRow(row: Department) {
+    const name = row.name.trim();
+    if (!name || name.length > 150) throw new Error('Enter a department name up to 150 characters.');
+    if (departments.some(d => d.id !== row.id && d.name.trim().toLowerCase() === name.toLowerCase())) throw new Error('A department with this name already exists.');
+    return { ...row, name };
+  }
+
+  async function deleteDepartment(row: MasterData) {
+    const department = row as Department;
+    const { machines } = await fetchMachines();
+    if (machines.some(m => m.departmentId === row.id || (!m.departmentId && m.department?.trim().toLowerCase() === department.name.trim().toLowerCase()))) throw new Error('Reassign the machines linked to this department before deleting it.');
+    setDepartments(current => current.filter(d => d.id !== row.id));
+  }
 
   const configs: Record<MasterKey, MasterConfig> = {
     units: { label: "Units", columns: [], rows: [] },
@@ -81,7 +98,7 @@ export function MastersPage() {
 
     if (selected === "customers") await saveCustomer(row as Customer);
     if (selected === "suppliers") setSuppliers((current) => [...current, row as Supplier]);
-    if (selected === "departments") setDepartments((current) => [...current, row as Department]);
+    if (selected === "departments") { const saved = departmentRow(row as Department); setDepartments((current) => [...current, saved]); }
   }
 
   async function editRow(row: MasterData) {
@@ -89,7 +106,7 @@ export function MastersPage() {
 
     if (selected === "customers") await saveCustomer(row as Customer);
     if (selected === "suppliers") setSuppliers((current) => current.map((item) => item.id === row.id ? row as Supplier : item));
-    if (selected === "departments") setDepartments((current) => current.map((item) => item.id === row.id ? row as Department : item));
+    if (selected === "departments") { const saved = departmentRow(row as Department); setDepartments((current) => current.map((item) => item.id === row.id ? saved : item)); }
   }
 
   const config = configs[selected];
@@ -116,6 +133,8 @@ export function MastersPage() {
           rows={config.rows}
           onAdd={addRow}
           onEdit={editRow}
+          onDelete={selected === 'departments' && departmentAccess.writable ? deleteDepartment : undefined}
+          editable={selected !== 'departments' || departmentAccess.writable}
         />}
       </div>
     </div>

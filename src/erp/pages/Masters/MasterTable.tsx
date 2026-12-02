@@ -13,6 +13,8 @@ interface MasterTableProps<T extends MasterRow> {
   rows: T[];
   onAdd: (row: T) => void | Promise<void>;
   onEdit: (row: T) => void | Promise<void>;
+  onDelete?: (row: T) => void | Promise<void>;
+  editable?: boolean;
 }
 
 type FormValue = string | Stage[];
@@ -33,7 +35,7 @@ function renderValue(value: unknown, column: MasterColumn) {
   return <span>{String(value ?? "—")}</span>;
 }
 
-export function MasterTable<T extends MasterRow>({ title, columns, rows, onAdd, onEdit }: MasterTableProps<T>) {
+export function MasterTable<T extends MasterRow>({ title, columns, rows, onAdd, onEdit, onDelete, editable = true }: MasterTableProps<T>) {
   const confirmSave = useConfirmSharedSave();
   const [editingRow, setEditingRow] = useState<T | null>(null);
   const [formValues, setFormValues] = useState<Record<string, FormValue>>({});
@@ -82,13 +84,21 @@ export function MasterTable<T extends MasterRow>({ title, columns, rows, onAdd, 
     finally { setSaving(false); }
   }
 
+  async function handleDelete() {
+    if (!editingRow || !onDelete || saving || !window.confirm('Delete this department?')) return;
+    setSaving(true); setError('');
+    try { await onDelete(editingRow); await confirmSave(); closeModal(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to delete.'); }
+    finally { setSaving(false); }
+  }
+
   return (
     <section>
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-navy">{title}</h2>
-        <button type="button" onClick={openAdd} className="rounded-card bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+        {editable && <button type="button" onClick={openAdd} className="rounded-card bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90">
           Add {title.slice(0, -1)}
-        </button>
+        </button>}
       </div>
 
       <div className="overflow-hidden rounded-card border border-gray-100 bg-white shadow-sm">
@@ -101,7 +111,7 @@ export function MasterTable<T extends MasterRow>({ title, columns, rows, onAdd, 
             </thead>
             <tbody className="divide-y divide-gray-100">
               {rows.map((row) => (
-                <tr key={row.id} onClick={() => setEditingRow(row)} className="cursor-pointer text-gray-600 hover:bg-gray-50">
+                <tr key={row.id} onClick={() => { if (editable) setEditingRow(row); }} className="cursor-pointer text-gray-600 hover:bg-gray-50">
                   {columns.map((column) => <td key={column.key} className="px-4 py-3">{renderValue((row as unknown as Record<string, unknown>)[column.key], column)}</td>)}
                 </tr>
               ))}
@@ -135,6 +145,7 @@ export function MasterTable<T extends MasterRow>({ title, columns, rows, onAdd, 
                 </label>
               ))}
               {error && <p role="alert" className="text-sm text-red-700">{error}</p>}<div className="flex justify-end gap-2 pt-2 flex-wrap max-w-full">
+                {onDelete && rows.some(row => row.id === editingRow.id) && <button type="button" onClick={() => void handleDelete()} className="rounded-card border border-red-300 px-4 py-2 text-sm text-red-700">Delete department</button>}
                 <button type="button" onClick={closeModal} className="rounded-card border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 hover:border-navy hover:text-navy">Cancel</button>
                 <button type="submit" className="rounded-card bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90">Save</button>
               </div>

@@ -2,10 +2,15 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchMachines, saveMachine, type InventoryMachine, type MachineRegister } from '@erp/lib/machinesApi';
 import { inventoryError } from '@erp/lib/rawInventoryApi';
+import { useSharedEntry, useSharedEntryAccess } from '@erp/context/SharedEntriesContext';
+import type { Department } from '@erp/types';
 
-const empty = (): Omit<InventoryMachine, 'id'> => ({ name: '', department: '', type: '', processIds: [], active: true, notes: '' });
-const inputs = [['name', 'Machine name / number', true], ['department', 'Department', true], ['type', 'Machine type', false]] as const;
+const empty = (): Omit<InventoryMachine, 'id'> => ({ name: '', department: '', departmentId: '', type: '', processIds: [], active: true, notes: '' });
+const inputs = [['name', 'Machine name / number', true], ['type', 'Machine type', false]] as const;
 export function Machines() {
+  const [departments] = useSharedEntry<Department[]>('master-departments', []);
+  const departmentAccess = useSharedEntryAccess('master-departments');
+  const departmentOptions = [...departments].sort((a, b) => a.name.localeCompare(b.name));
   const [data, setData] = useState<MachineRegister>({ machines: [], processes: [], canAdd: false, canEdit: false });
   const [form, setForm] = useState(empty), [editId, setEditId] = useState<string>();
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
@@ -25,10 +30,10 @@ export function Machines() {
   }
   const input = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900';
   return <div className="space-y-5 p-4 md:p-6">
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-semibold">Machines</h1><p className="mt-1 text-sm text-slate-600">Register machines for daily production entries and job-card routing.</p></div><Link className="rounded-lg border px-4 py-2" to="/machine-production">Production & Waste →</Link></header>
+    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-semibold">Machines</h1><p className="mt-1 text-sm text-slate-600">Each machine belongs to a department and can be selected in daily production entries and job-card routing.</p></div><Link className="rounded-lg border px-4 py-2" to="/masters?section=departments">Manage departments</Link><Link className="rounded-lg border px-4 py-2" to="/machine-production">Production & Waste →</Link></header>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}{notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{notice}</p>}
     <button type="button" disabled={loading || saving} className="rounded-lg border px-4 py-2" onClick={() => void load()}>{loading ? 'Loading…' : 'Reload machines'}</button>
-    {(editId ? data.canEdit : data.canAdd) && <form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-5"><h2 className="text-lg font-semibold">{editId ? 'Edit machine' : 'Add machine'}</h2><fieldset disabled={saving} className="space-y-4"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{inputs.map(([key, label, required]) => <label key={key} className="text-sm">{label}{required ? ' *' : ''}<input required={required} maxLength={key === 'type' ? 100 : 150} className={input} value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} /></label>)}</div>
+    {(editId ? data.canEdit : data.canAdd) && <form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-5"><h2 className="text-lg font-semibold">{editId ? 'Edit machine' : 'Add machine'}</h2><fieldset disabled={saving} className="space-y-4"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><label className="text-sm">Department *<select required disabled={!departmentAccess.loaded} className={input} value={form.departmentId ?? ''} onChange={e => { const department = departments.find(d => d.id === e.target.value); setForm({ ...form, departmentId: e.target.value, department: department?.name ?? '' }); }}><option value="">{departmentAccess.loaded ? 'Select a department' : 'Loading departments…'}</option>{departmentOptions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select>{editId && !form.departmentId && form.department && <span className="text-slate-500">Previously saved: {form.department}. Select its department to link this machine.</span>}{departmentAccess.loaded && !departmentOptions.length && <span className="text-amber-800">Ask an administrator to add departments in Masters → Departments.</span>}</label>{inputs.map(([key, label, required]) => <label key={key} className="text-sm">{label}{required ? ' *' : ''}<input required={required} maxLength={key === 'type' ? 100 : 150} className={input} value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} /></label>)}</div>
       <label className="block text-sm">Supported processes (optional)<select multiple className={input} value={form.processIds} onChange={e => setForm({ ...form, processIds: Array.from(e.target.selectedOptions, o => o.value) })}>{data.processes.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select><span className="text-slate-500">Choose processes if needed. Hold Ctrl / Command to select multiple processes.</span></label>
       {!data.processes.length && <p className="text-sm text-amber-800">You can add optional processes in <Link className="underline" to="/production-processes">Configuration → Processes & Machines</Link>.</p>}
       <label className="block text-sm">Notes<textarea maxLength={5000} className={input} value={form.notes ?? ''} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
