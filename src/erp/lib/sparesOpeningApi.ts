@@ -1,6 +1,6 @@
 import { api } from './api';
 import { registerApi, type Capabilities, type Page, type RegisterItem } from './registerApi';
-export type SpareItem = RegisterItem & { opening_state?: { status: 'UNKNOWN'|'PENDING'|'INITIALIZED'|'UNAVAILABLE'; request_id: string|null } };
+export type SpareItem = RegisterItem & { opening_state?: { status: 'UNKNOWN'|'PENDING'|'INITIALIZED'|'UNAVAILABLE'; request_id: string|null; quantity?: string|null } };
 export type SpareCapabilities = Capabilities & {
   spares_opening_version?: number; schema_ready?: boolean; opening_schema_ready?: boolean; diagnostic_code?: string;
   can_request_opening?: boolean; can_review_opening?: boolean; can_view_openings?: boolean;
