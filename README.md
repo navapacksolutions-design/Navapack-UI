@@ -41,6 +41,19 @@ HR/Marketing token on sign-out. Demo login remains disabled unless explicitly
 enabled using `VITE_ENABLE_MOCK_LOGIN=true`.
 
 Validation: `npm run lint`, `npm run build`, and `npm run test:reports`.
+
+Inventory now includes **Machine Production & Waste** at `/erp/machine-production`.
+It saves daily machine/shift usage, individual output measurements, roll weights,
+waste and operator details through the integrated backend. Date and machine
+filters update the register and totals. Apply backend inventory migrations 0013
+and 0014 before use. Stock movements remain separate from production reporting.
+
+**Inventory → Machines** (`/erp/machines`) adds and edits the shared machine
+master, including department, type, supported processes, manufacturer, model,
+serial number, location and active status. Active machines appear automatically
+in the new production entry dropdown; selecting one fills its supported process.
+Existing Configuration machines appear in this register too. Backend migrations
+0015 and 0016 add the production-entry relationship and machine permissions.
 This integration retains the source ERP's workflow limitations: some modules
 still include session-only/sample state. It does not enable external Frappe SSO,
 Finance gateway access, email or WhatsApp delivery without server configuration.

@@ -27,6 +27,8 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { to: "/machines", label: "Machines", icon: Settings, roles: ["admin", "store_keeper", "production_manager", "production_operator", "project_manager", "accounts", "receptionist"] },
+  { to: "/machine-production", label: "Machine Production & Waste", icon: ClipboardList, roles: ["admin", "store_keeper", "production_manager", "production_operator", "project_manager", "accounts"] },
   { to: "/account-erp", label: "AccountERP", icon: Calculator, roles: ["admin", "accounts", "project_manager", "production_manager"] },
   { to: "/activity-history", label: "Entry History", icon: ClipboardList, roles: ["admin", "project_manager", "production_manager", "accounts"] },
   { to: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["project_manager", "receptionist", "production_manager", "store_keeper", "production_operator", "recycling_operator", "accounts", "admin"] },
@@ -50,6 +52,8 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const FINANCE_NAV_ITEMS: NavItem[] = [
+  { to: "/machines", label: "Machines", icon: Settings, roles: ["accounts"] },
+  { to: "/machine-production", label: "Machine Production & Waste", icon: ClipboardList, roles: ["accounts"] },
   { to: "/account-erp", label: "AccountERP", icon: Calculator, roles: ["accounts"] },
   { to: "/activity-history", label: "Entry History", icon: ClipboardList, roles: ["accounts"] },
   { to: "/", label: "Finance Dashboard", icon: LayoutDashboard, roles: ["accounts"] },
@@ -75,7 +79,7 @@ const NAV_GROUPS = [
   { label: "Sales", routes: ["/quotations", "/sales-orders"] },
   { label: "Procurement", routes: ["/procurement", "/purchase-orders", "/goods-received-notes"] },
   { label: "Production", routes: ["/job-cards", "/qc", "/finance/quality"] },
-  { label: "Inventory", routes: ["/stock", "/raw-materials", "/spares", "/consumables", "/recycling"] },
+  { label: "Inventory", routes: ["/stock", "/raw-materials", "/machines", "/machine-production", "/spares", "/consumables", "/recycling"] },
   { label: "Finance & Tracking", routes: ["/account-erp", "/costing", "/track-trace"] },
 ];
 

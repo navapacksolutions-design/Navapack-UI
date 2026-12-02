@@ -1,4 +1,6 @@
 import { lazy, Suspense } from 'react';
+import { MachineProduction } from '@erp/pages/MachineProduction';
+import { Machines } from '@erp/pages/Machines';
 import { ProcessManager } from '@erp/pages/Masters/ProcessManager';
 import { ActivityHistory } from '@erp/pages/ActivityHistory';
 import { SharedEntriesProvider } from '@erp/context/SharedEntriesContext';
@@ -106,6 +108,8 @@ function AppRoutes() {
         <Route path="/job-cards/:id" element={<JobCardDetail />} />
         <Route path="/stock" element={<StockPage />} />
         <Route path="/raw-materials" element={<RawMaterialPage />} />
+        <Route path="/machine-production" element={<MachineProduction />} />
+        <Route path="/machines" element={<Machines />} />
         <Route path="/procurement" element={<ProcurementPlanner />} />
         <Route path="/spares" element={<ItemRegisterPage key="spares" kind="spares" />} />
         <Route path="/consumables" element={<ConsumablesPage />} />
