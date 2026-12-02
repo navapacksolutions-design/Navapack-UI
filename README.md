@@ -73,4 +73,9 @@ Apply backend migrations 0019 and 0020 before using these features.
 opening + IN − OUT = closing, with automatic carry-forward, effective-date unit
 prices and closing amounts. Download Excel exports all matching spare rows and
 dated transactions. Add Spare includes Quantity date for historical opening
-requests. Apply backend migration 0021 and deploy the updated frontend/backend.
+quantities. Apply backend migration 0021 and deploy the updated frontend/backend.
+
+Spares Quantity now initializes stock immediately when adding an item. Admin can
+also initialize existing spares through Edit → Quantity or Stock IN without
+opening-request permissions or independent approval. The previous authority
+notice is removed. Deploy backend migration 0022 and rebuild the frontend.
