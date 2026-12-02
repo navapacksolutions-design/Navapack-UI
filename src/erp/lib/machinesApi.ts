@@ -2,7 +2,7 @@ import { api } from './api';
 
 export interface InventoryMachine {
   id: string; name: string; department: string; type: string; processIds: string[]; active: boolean;
-  manufacturer?: string; model_number?: string; serial_number?: string; location?: string; notes?: string;
+  notes?: string;
 }
 export interface MachineRegister {
   machines: InventoryMachine[]; processes: { id: string; name: string }[]; canAdd: boolean; canEdit: boolean;
