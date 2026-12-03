@@ -7,5 +7,5 @@ export function rawBagKilograms(bags: string, kgPerBag: string): number | null {
   const weight = BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, '0'));
   const total = BigInt(count) * weight;
   if (weight <= 0n || total > 99999999999999999999n) return null;
-  return Number(total / 1000000n) + Number(total % 1000000n) / 1000000;
+  return Number((total / 1000000n).toString() + '.' + (total % 1000000n).toString().padStart(6, '0'));
 }
