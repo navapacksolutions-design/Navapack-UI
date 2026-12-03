@@ -1,4 +1,4 @@
-/** Bag receipts are posted as kilograms, retaining the entered packaging. */
+/** Bag movements are posted as kilograms, retaining the entered packaging. */
 export function rawBagKilograms(bags: string, kgPerBag: string): number | null {
   if (!/^\d+$/.test(bags) || !/^\d+(?:\.\d{1,6})?$/.test(kgPerBag)) return null;
   const count = Number(bags);
