@@ -2,16 +2,19 @@ import { useConfirmSharedSave } from '@erp/context/SharedEntriesContext';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { ENTRY_INPUT, SearchSelect } from './SearchSelect';
+import { useUnits } from '@erp/lib/unitsApi';
 import type { FinishedReceiptPricing } from '@erp/lib/finishedGoodsData';
 
 export interface InventoryOption { id: string; name: string; category: string; unit: string; available: number | null; openingDate?: string; detail?: string; fields?: [string, string][]; pieces?: number | null; customer?: string }
-export interface InventoryEntry { requestId?: string; movementPurpose?: 'transfer' | 'waste' | 'adjustment'; date: string; materialId: string; quantity: number; reference: string; remarks: string; customer?: string; pieces?: number; receiptPricing?: FinishedReceiptPricing }
+export interface InventoryEntry { requestId?: string; sourceCategory?: 'LOCAL' | 'IMPORTED'; movementPurpose?: 'transfer' | 'waste' | 'adjustment'; date: string; materialId: string; quantity: number; reference: string; remarks: string; customer?: string; pieces?: number; receiptPricing?: FinishedReceiptPricing }
 const today = () => new Date().toLocaleDateString('en-CA');
-export function InventoryMovementModal({ direction, title, options, categories, initialCategory, onClose, onSave, finishedGoods = false, saveBlockedReason = '', saveNotice = 'Entries are saved to the shared backend. Wait for save confirmation.' }: {
+export function InventoryMovementModal({ direction, title, options, categories, initialCategory, onClose, onSave, finishedGoods = false, rawMaterials = false, saveBlockedReason = '', saveNotice = 'Entries are saved to the shared backend. Wait for save confirmation.' }: {
   direction: 'IN' | 'OUT'; title: string; options: InventoryOption[]; categories: [string, string][];
-  initialCategory: string; onClose: () => void; onSave: (entry: InventoryEntry) => void | Promise<void>; finishedGoods?: boolean; saveNotice?: string; saveBlockedReason?: string;
+  initialCategory: string; onClose: () => void; onSave: (entry: InventoryEntry) => void | Promise<void>; finishedGoods?: boolean; rawMaterials?: boolean; saveNotice?: string; saveBlockedReason?: string;
 }) {
   const confirmSave = useConfirmSharedSave();
+  const [sourceCategory, setSourceCategory] = useState<'' | 'LOCAL' | 'IMPORTED'>('');
+  const [selectedUnit, setSelectedUnit] = useState('');
   const [category, setCategory] = useState(initialCategory);
   const [name, setName] = useState('');
   const [materialId, setMaterialId] = useState('');
@@ -65,6 +68,8 @@ export function InventoryMovementModal({ direction, title, options, categories, 
     event.preventDefault();
     if (locked.current) return;
     if(saveBlockedReason){setError(saveBlockedReason);return;}
+    if (rawMaterials && direction === 'IN' && !sourceCategory) { setError('Select Local or Imported.'); return; }
+    if (rawMaterials && (!selectedUnit || selectedUnit !== selected?.unit)) { setError('Select the material’s inventory unit from Units.'); return; }
     if (!selected || !date || !Number.isFinite(stockQuantity) || stockQuantity <= 0) {
       setError(`Select a ${finishedGoods ? 'product' : 'material'}, a date and a quantity greater than zero.`); return;
     }
@@ -83,7 +88,7 @@ export function InventoryMovementModal({ direction, title, options, categories, 
     locked.current = true;
     setSaving(true);setError('');
     try {
-      await onSave({ requestId:requestId.current,movementPurpose: finishedGoods && direction==='OUT' ? movementPurpose : undefined, date, materialId, quantity: stockQuantity, receiptPricing, reference: reference.trim(), remarks: remarks.trim(), ...(finishedGoods ? { customer: customer.trim(), ...(direction === 'IN' && pieces !== '' ? { pieces: Number(pieces) } : {}) } : {}) });
+      await onSave({ requestId:requestId.current,...(rawMaterials && direction === 'IN' && sourceCategory ? {sourceCategory} : {}),movementPurpose: finishedGoods && direction==='OUT' ? movementPurpose : undefined, date, materialId, quantity: stockQuantity, receiptPricing, reference: reference.trim(), remarks: remarks.trim(), ...(finishedGoods ? { customer: customer.trim(), ...(direction === 'IN' && pieces !== '' ? { pieces: Number(pieces) } : {}) } : {}) });
       await confirmSave();
       onClose();
     } catch(e) { setError(e instanceof Error?e.message:'Unable to save. Reload the store before retrying.'); }
@@ -99,7 +104,9 @@ export function InventoryMovementModal({ direction, title, options, categories, 
           <label className="text-sm text-gray-600">Date<input type="date" required value={date} min={selected?.openingDate} onChange={event => setDate(event.target.value)} className={`${ENTRY_INPUT} mt-1`} /></label>
           <label className="text-sm text-gray-600">{finishedGoods ? 'Category' : 'Material Category'}<select value={category} onChange={event => { setCategory(event.target.value); setMaterialId(''); setName(''); setPieces(''); setCustomer(''); }} className={`${ENTRY_INPUT} mt-1`}>{categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         </div>
-        <div><label htmlFor="inventory-material" className="mb-1 block text-sm text-gray-600">{finishedGoods ? 'Product / Variant' : 'Material / Grade'}</label><SearchSelect inputId="inventory-material" label={finishedGoods ? 'Product / Variant' : 'Material / Grade'} value={name} options={options.filter(option => option.category === category).map(option => ({ ...option, detail: option.detail ?? option.unit }))} onChange={value => { setName(value); setMaterialId(''); setPieces(''); setCustomer(''); }} onSelect={option => { const record = options.find(item => item.id === option.id)!; setName(option.name); setMaterialId(option.id); setPieces(record.pieces == null ? '' : String(record.pieces)); setCustomer(record.customer ?? ''); }} /></div>
+        {rawMaterials && direction === 'IN' && <label className="block text-sm text-gray-600">Source category<select required value={sourceCategory} onChange={e => setSourceCategory(e.target.value as typeof sourceCategory)} className={ENTRY_INPUT}><option value="">Select category</option><option value="LOCAL">Local</option><option value="IMPORTED">Imported</option></select></label>}
+        {rawMaterials && <RawMaterialUnitSelect value={selectedUnit} onChange={value => { setSelectedUnit(value); if (selected?.unit !== value) { setMaterialId(''); setName(''); } }} />}
+        <div><label htmlFor="inventory-material" className="mb-1 block text-sm text-gray-600">{finishedGoods ? 'Product / Variant' : 'Material / Grade'}</label><SearchSelect inputId="inventory-material" label={finishedGoods ? 'Product / Variant' : 'Material / Grade'} value={name} options={options.filter(option => option.category === category && (!rawMaterials || !selectedUnit || option.unit === selectedUnit)).map(option => ({ ...option, detail: option.detail ?? option.unit }))} onChange={value => { setName(value); setMaterialId(''); setPieces(''); setCustomer(''); }} onSelect={option => { const record = options.find(item => item.id === option.id)!; setName(option.name); setMaterialId(option.id); if (rawMaterials) setSelectedUnit(record.unit); setPieces(record.pieces == null ? '' : String(record.pieces)); setCustomer(record.customer ?? ''); }} /></div>
         {selected?.fields && <div className="grid gap-3 rounded-card bg-gray-50 p-3 sm:grid-cols-2">{selected.fields.map(([label, value]) => <label key={label} className="text-sm text-gray-600">{label}<input readOnly value={value} className={`${ENTRY_INPUT} mt-1 bg-gray-50`} /></label>)}</div>}
         {finishedGoods && <div><label className="block text-sm text-gray-600">Pieces<input type="number" min="1" step="1" readOnly={direction === 'OUT'} disabled={!selected} value={pieces} placeholder="Not recorded" onChange={event => setPieces(event.target.value)} className={`${ENTRY_INPUT} mt-1`} /></label><p className="mt-1 text-xs text-gray-500">Pieces per package, when applicable. Stock quantity remains in the selected unit.</p></div>}
         {selected && <p className="text-sm text-gray-500">{finishedGoods ? 'Current Stock' : 'Available'}: {selected.available === null ? 'Not recorded' : `${selected.available.toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${selected.unit}`}</p>}
@@ -117,7 +124,7 @@ export function InventoryMovementModal({ direction, title, options, categories, 
           {canPriceReceipt && totalKg > 0 && <p aria-live="polite" className="col-span-full rounded-card bg-emerald-50 p-3 text-sm text-emerald-900">
             <strong>{formatPrice(totalKg)} kg total</strong>{showPrice && <> · {currency} {formatPrice(Number(unitPrice))} per kg · {currency} {formatPrice(totalPrice)} total cost</>}
           </p>}
-          <label className="text-sm text-gray-600">Unit<input readOnly value={selected?.unit ?? ''} className={`${ENTRY_INPUT} mt-1 bg-gray-50`} /></label>
+          {!rawMaterials && <label className="text-sm text-gray-600">Unit<input readOnly value={selected?.unit ?? ''} className={`${ENTRY_INPUT} mt-1 bg-gray-50`} /></label>}
         </div>
         {finishedGoods && direction === 'OUT' && <label className="block text-sm text-gray-600">Customer / Destination<input value={customer} onChange={event => setCustomer(event.target.value)} className={`${ENTRY_INPUT} mt-1`} /></label>}
         {finishedGoods&&direction==='OUT'&&<label className="block text-sm">Non-sales Stock OUT purpose<select className={ENTRY_INPUT} value={movementPurpose} onChange={e=>setMovementPurpose(e.target.value as typeof movementPurpose)}><option value="transfer">Transfer</option><option value="waste">Waste</option><option value="adjustment">Approved adjustment (Admin confirmation)</option></select><span className="text-xs">Customer sales must use confirmed Sales Order dispatch. Adjustments require Admin approval, reference and reason.</span></label>}
@@ -129,4 +136,10 @@ export function InventoryMovementModal({ direction, title, options, categories, 
       </form>
     </div>
   </div>;
+}
+
+function RawMaterialUnitSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { units, loading, error, reload } = useUnits();
+  const available = units.some(unit => unit.code === value);
+  return <label className="block text-sm text-gray-600">Unit<select required disabled={loading || !!error} value={available ? value : ''} onChange={e => onChange(e.target.value)} className={ENTRY_INPUT}><option value="">{loading ? 'Loading units…' : 'Select unit'}</option>{units.map(unit => <option key={unit.id} value={unit.code}>{unit.code} — {unit.name}</option>)}</select><span className="text-xs">Materials use their configured inventory unit. Add missing units in Masters → Units.</span>{error && <span role="alert" className="block text-red-700">{error} <button type="button" onClick={reload}>Retry units</button></span>}</label>;
 }

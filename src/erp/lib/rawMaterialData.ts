@@ -19,6 +19,7 @@ export interface RawMaterial {
   sourceClosingStock?: number | null;
 }
 export interface RawMaterialMovement {
+  sourceCategory?: 'LOCAL' | 'IMPORTED' | null;
   id: string;
   date: string;
   materialId: string;
