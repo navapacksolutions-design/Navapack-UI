@@ -2,11 +2,12 @@ import { useConfirmSharedSave } from '@erp/context/SharedEntriesContext';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { ENTRY_INPUT, SearchSelect } from './SearchSelect';
+import { rawBagKilograms } from '@erp/lib/rawBagReceipt';
 import { useUnits } from '@erp/lib/unitsApi';
 import type { FinishedReceiptPricing } from '@erp/lib/finishedGoodsData';
 
 export interface InventoryOption { id: string; name: string; category: string; unit: string; available: number | null; openingDate?: string; detail?: string; fields?: [string, string][]; pieces?: number | null; customer?: string }
-export interface InventoryEntry { requestId?: string; sourceCategory?: 'LOCAL' | 'IMPORTED'; movementPurpose?: 'transfer' | 'waste' | 'adjustment'; date: string; materialId: string; quantity: number; reference: string; remarks: string; customer?: string; pieces?: number; receiptPricing?: FinishedReceiptPricing }
+export interface InventoryEntry { requestId?: string; bagCount?: number; kgPerBag?: string; sourceCategory?: 'LOCAL' | 'IMPORTED'; movementPurpose?: 'transfer' | 'waste' | 'adjustment'; date: string; materialId: string; quantity: number; reference: string; remarks: string; customer?: string; pieces?: number; receiptPricing?: FinishedReceiptPricing }
 const today = () => new Date().toLocaleDateString('en-CA');
 export function InventoryMovementModal({ direction, title, options, categories, initialCategory, onClose, onSave, finishedGoods = false, rawMaterials = false, saveBlockedReason = '', saveNotice = 'Entries are saved to the shared backend. Wait for save confirmation.' }: {
   direction: 'IN' | 'OUT'; title: string; options: InventoryOption[]; categories: [string, string][];
@@ -15,6 +16,7 @@ export function InventoryMovementModal({ direction, title, options, categories, 
   const confirmSave = useConfirmSharedSave();
   const [sourceCategory, setSourceCategory] = useState<'' | 'LOCAL' | 'IMPORTED'>('');
   const [selectedUnit, setSelectedUnit] = useState('');
+  const [bags, setBags] = useState(''), [kgPerBag, setKgPerBag] = useState('');
   const [category, setCategory] = useState(initialCategory);
   const [name, setName] = useState('');
   const [materialId, setMaterialId] = useState('');
@@ -42,7 +44,10 @@ export function InventoryMovementModal({ direction, title, options, categories, 
   const canPriceReceipt = finishedGoods && direction === 'IN' && (unit === 'kg' || unit === 'ctn');
   const byCarton = canPriceReceipt && (unit === 'ctn' || receiptUnit === 'carton');
   const totalKg = byCarton ? Number((Number(cartons) * Number(kgPerCarton)).toFixed(6)) : Number(quantity);
-  const stockQuantity = byCarton && unit === 'ctn' ? Number(cartons) : totalKg;
+  const canReceiveBags = rawMaterials && direction === 'IN' && unit === 'kg';
+  const byBag = canReceiveBags && selectedUnit === 'bag';
+  const bagKg = byBag ? rawBagKilograms(bags, kgPerBag) : null;
+  const stockQuantity = byBag ? (bagKg ?? 0) : byCarton && unit === 'ctn' ? Number(cartons) : totalKg;
   const totalPrice = Number(unitPrice) * totalKg;
   const showPrice = canPriceReceipt && unitPrice !== '' && stockQuantity > 0 && Number.isFinite(totalPrice);
   const formatPrice = (value: number) => value.toLocaleString('en-IN', { maximumFractionDigits: 6 });
@@ -69,7 +74,8 @@ export function InventoryMovementModal({ direction, title, options, categories, 
     if (locked.current) return;
     if(saveBlockedReason){setError(saveBlockedReason);return;}
     if (rawMaterials && direction === 'IN' && !sourceCategory) { setError('Select Local or Imported.'); return; }
-    if (rawMaterials && (!selectedUnit || selectedUnit !== selected?.unit)) { setError('Select the material’s inventory unit from Units.'); return; }
+    if (rawMaterials && (!selectedUnit || (!byBag && selectedUnit !== selected?.unit))) { setError('Select the material’s inventory unit from Units.'); return; }
+    if (byBag && bagKg === null) { setError('Enter a positive whole number of bags and kg per bag with up to six decimals.'); return; }
     if (!selected || !date || !Number.isFinite(stockQuantity) || stockQuantity <= 0) {
       setError(`Select a ${finishedGoods ? 'product' : 'material'}, a date and a quantity greater than zero.`); return;
     }
@@ -88,7 +94,7 @@ export function InventoryMovementModal({ direction, title, options, categories, 
     locked.current = true;
     setSaving(true);setError('');
     try {
-      await onSave({ requestId:requestId.current,...(rawMaterials && direction === 'IN' && sourceCategory ? {sourceCategory} : {}),movementPurpose: finishedGoods && direction==='OUT' ? movementPurpose : undefined, date, materialId, quantity: stockQuantity, receiptPricing, reference: reference.trim(), remarks: remarks.trim(), ...(finishedGoods ? { customer: customer.trim(), ...(direction === 'IN' && pieces !== '' ? { pieces: Number(pieces) } : {}) } : {}) });
+      await onSave({ requestId:requestId.current,...(byBag ? { bagCount: Number(bags), kgPerBag } : {}),...(rawMaterials && direction === 'IN' && sourceCategory ? {sourceCategory} : {}),movementPurpose: finishedGoods && direction==='OUT' ? movementPurpose : undefined, date, materialId, quantity: stockQuantity, receiptPricing, reference: reference.trim(), remarks: remarks.trim(), ...(finishedGoods ? { customer: customer.trim(), ...(direction === 'IN' && pieces !== '' ? { pieces: Number(pieces) } : {}) } : {}) });
       await confirmSave();
       onClose();
     } catch(e) { setError(e instanceof Error?e.message:'Unable to save. Reload the store before retrying.'); }
@@ -105,7 +111,7 @@ export function InventoryMovementModal({ direction, title, options, categories, 
           <label className="text-sm text-gray-600">{finishedGoods ? 'Category' : 'Material Category'}<select value={category} onChange={event => { setCategory(event.target.value); setSelectedUnit(''); setMaterialId(''); setName(''); setPieces(''); setCustomer(''); }} className={`${ENTRY_INPUT} mt-1`}>{categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         </div>
         {rawMaterials && direction === 'IN' && <label className="block text-sm text-gray-600">Source category<select required value={sourceCategory} onChange={e => setSourceCategory(e.target.value as typeof sourceCategory)} className={ENTRY_INPUT}><option value="">Select category</option><option value="LOCAL">Local</option><option value="IMPORTED">Imported</option></select></label>}
-        {rawMaterials && <RawMaterialUnitSelect value={selectedUnit} inventoryUnit={selected?.unit} onChange={setSelectedUnit} />}
+        {rawMaterials && <RawMaterialUnitSelect value={selectedUnit} inventoryUnit={selected?.unit} allowBags={canReceiveBags} onChange={setSelectedUnit} />}
         <div><label htmlFor="inventory-material" className="mb-1 block text-sm text-gray-600">{finishedGoods ? 'Product / Variant' : 'Material / Grade'}</label><SearchSelect inputId="inventory-material" label={finishedGoods ? 'Product / Variant' : 'Material / Grade'} value={name} options={options.filter(option => option.category === category).map(option => ({ ...option, detail: option.detail ?? option.unit }))} onChange={value => { setName(value); setMaterialId(''); setPieces(''); setCustomer(''); }} onSelect={option => { const record = options.find(item => item.id === option.id)!; setName(option.name); setMaterialId(option.id); if (rawMaterials) setSelectedUnit(record.unit); setPieces(record.pieces == null ? '' : String(record.pieces)); setCustomer(record.customer ?? ''); }} /></div>
         {selected?.fields && <div className="grid gap-3 rounded-card bg-gray-50 p-3 sm:grid-cols-2">{selected.fields.map(([label, value]) => <div key={label} className="text-sm text-gray-600"><span className="block">{label}</span><span className="font-medium text-gray-900">{value}</span></div>)}</div>}
         {finishedGoods && <div><label className="block text-sm text-gray-600">Pieces<input type="number" min="1" step="1" readOnly={direction === 'OUT'} disabled={!selected} value={pieces} placeholder="Not recorded" onChange={event => setPieces(event.target.value)} className={`${ENTRY_INPUT} mt-1`} /></label><p className="mt-1 text-xs text-gray-500">Pieces per package, when applicable. Stock quantity remains in the selected unit.</p></div>}
@@ -113,7 +119,11 @@ export function InventoryMovementModal({ direction, title, options, categories, 
         {direction === 'OUT' && selected?.available != null && Number(quantity) > selected.available && <p role="status" className="text-xs text-amber-700">Quantity exceeds the recorded balance. This simulation allows the entry.</p>}
         <div className="grid gap-4 sm:grid-cols-2">
           {canPriceReceipt && unit === 'kg' && <label className="text-sm text-gray-600">Receive by<select className={`${ENTRY_INPUT} mt-1`} value={receiptUnit} onChange={event => { setReceiptUnit(event.target.value === 'carton' ? 'carton' : 'kg'); setUnitPrice(''); }}><option value="kg">Kilograms</option><option value="carton">Cartons</option></select></label>}
-          {byCarton ? <>
+          {byBag ? <>
+            <label className="text-sm text-gray-600">Number of bags<input className={ENTRY_INPUT} type="number" min="1" max="2147483647" step="1" required value={bags} onChange={e => setBags(e.target.value)} /></label>
+            <label className="text-sm text-gray-600">kg per bag<input className={ENTRY_INPUT} type="number" min="0.000001" step="0.000001" required value={kgPerBag} onChange={e => setKgPerBag(e.target.value)} /></label>
+            <p aria-live="polite" className="col-span-full rounded-card bg-emerald-50 p-3 text-sm text-emerald-900">{bagKg === null ? 'Enter bags and kg per bag to calculate total weight.' : bags + ' bags × ' + kgPerBag + ' kg = ' + formatPrice(bagKg) + ' kg total'}</p>
+          </> : byCarton ? <>
             <label className="text-sm text-gray-600">Cartons<input className={`${ENTRY_INPUT} mt-1`} type="number" min="1" step="1" required value={cartons} onChange={event => setCartons(event.target.value)} /></label>
             <label className="text-sm text-gray-600">Average kg per carton<input className={`${ENTRY_INPUT} mt-1`} type="number" min="0.000001" step="any" required value={kgPerCarton} onChange={event => setKgPerCarton(event.target.value)} /></label>
           </> : <label className="text-sm text-gray-600">{rawMaterials ? (direction === 'IN' ? 'Stock IN quantity' : 'Stock OUT quantity') : canPriceReceipt ? 'Quantity (kg)' : 'Quantity'}<input type="number" required min="0.000001" step="any" value={quantity} onChange={event => setQuantity(event.target.value)} className={`${ENTRY_INPUT} mt-1`} /></label>}
@@ -138,8 +148,8 @@ export function InventoryMovementModal({ direction, title, options, categories, 
   </div>;
 }
 
-function RawMaterialUnitSelect({ value, inventoryUnit, onChange }: { value: string; inventoryUnit?: string; onChange: (value: string) => void }) {
+function RawMaterialUnitSelect({ value, inventoryUnit, allowBags = false, onChange }: { value: string; inventoryUnit?: string; allowBags?: boolean; onChange: (value: string) => void }) {
   const { units, loading, error, reload } = useUnits();
-  const available = units.some(unit => unit.code === value);
-  return <label className="block text-sm text-gray-600">Unit<select required disabled={loading && !inventoryUnit} value={value} onChange={e => onChange(e.target.value)} className={ENTRY_INPUT}><option value="">{loading ? 'Loading units…' : 'Select unit'}</option>{inventoryUnit && !available && <option value={inventoryUnit}>{inventoryUnit} (material’s saved unit)</option>}{units.map(unit => <option key={unit.id} value={unit.code} disabled={!!inventoryUnit && unit.code !== inventoryUnit}>{unit.code} — {unit.name}</option>)}</select><span className="text-xs">Materials use their configured inventory unit. Add missing units in Masters → Units.</span>{error && <span role="alert" className="block text-red-700">{error} <button type="button" onClick={reload}>Retry units</button></span>}</label>;
+  const available = units.some(unit => unit.code === inventoryUnit);
+  return <label className="block text-sm text-gray-600">Unit<select required disabled={loading && !inventoryUnit} value={value} onChange={e => onChange(e.target.value)} className={ENTRY_INPUT}><option value="">{loading ? 'Loading units…' : 'Select unit'}</option>{inventoryUnit && !available && <option value={inventoryUnit}>{inventoryUnit} (material’s saved unit)</option>}{allowBags && <option value="bag">Bag</option>}{units.filter(unit => !allowBags || unit.code.toLowerCase() !== 'bag').map(unit => <option key={unit.id} value={unit.code} disabled={!!inventoryUnit && unit.code !== inventoryUnit}>{unit.code} — {unit.name}</option>)}</select><span className="text-xs">{allowBags ? 'Bag receipts are converted to kg using the weight entered below.' : 'Materials use their configured inventory unit. Add missing units in Masters → Units.'}</span>{error && <span role="alert" className="block text-red-700">{error} <button type="button" onClick={reload}>Retry units</button></span>}</label>;
 }
