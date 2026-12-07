@@ -86,3 +86,8 @@ option copies its weight and price into a bag entry; later option edits do not
 reprice saved entries. Entries without a saved bag weight retain the original
 40 kg default. Reports and Excel separate bag sizes and sum actual entry weights.
 This uses versioned shared entries and requires no database migration.
+
+Module 2 bag entries automatically fill price per kg from saved monthly rates
+when material, entry month, bag size or currency changes. Missing or ambiguous
+rates clear the previous price; users can select a monthly option or enter a
+manual price. Opening a saved entry preserves its original price.
