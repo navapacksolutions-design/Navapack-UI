@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '@erp/lib/api';
 import { Card } from '@erp/components/ui/Card';
+import { findRecycledMaterialRate } from '@erp/lib/recycledMaterialRates';
 import { useSharedEntry, useSharedEntryAccess, useConfirmSharedSave, useRefreshSharedEntry, useSharedEntriesPending } from '@erp/context/SharedEntriesContext';
 
 // Source: July 2026 recycled-material workbook. Surrounding spaces removed.
@@ -50,7 +51,7 @@ export function RecycledMaterials() {
   };
   const start = () => {
     setEditing(false); setError(''); setNotice('');
-    setForm({ id: crypto.randomUUID(), date: today().startsWith(month) ? today() : month+'-01', material: filter || MATERIALS[0], supplier: '', kgPerBag: '40', bags: '', pricePerKg: '', currency: '', notes: '', status: 'Active', correctionReason: '' });
+    setForm(withMonthlyRate({ id: crypto.randomUUID(), date: today().startsWith(month) ? today() : month+'-01', material: filter || MATERIALS[0], supplier: '', kgPerBag: '40', bags: '', pricePerKg: '', currency: '', notes: '', status: 'Active', correctionReason: '' }, true));
   };
   const save = async (event: FormEvent) => {
     event.preventDefault(); if (!form || busy || pending) return;
@@ -67,7 +68,7 @@ export function RecycledMaterials() {
     setBusy(true); setError('');
     try {
       setCustom(previous => [...previous, { id: crypto.randomUUID(), name }]); await confirm();
-      setNewMaterial(null); setNotice('Recycled material saved.'); if (form) setForm({ ...form, material: name });
+      setNewMaterial(null); setNotice('Recycled material saved.'); if (form) setForm(withMonthlyRate({ ...form, material: name }));
     } catch (e) { setError(message(e)); } finally { setBusy(false); }
   };
   const saveRate = async (event: FormEvent) => {
@@ -91,7 +92,16 @@ export function RecycledMaterials() {
     const { kg: _kg, amount: _amount, ...entry } = row;
     setForm({ ...entry, supplier: entry.supplier ?? '', kgPerBag: entry.kgPerBag ?? '40', correctionReason: '' }); setEditing(true); setError(''); setNotice('');
   };
-  const update = (key: keyof Entry, value: string) => setForm(previous => previous ? { ...previous, [key]: value } : previous);
+  const withMonthlyRate = (entry: Entry, allowSizeFallback = false): Entry => {
+    const rate = findRecycledMaterialRate(rates, entry, allowSizeFallback);
+    return rate ? { ...entry, kgPerBag: rate.kgPerBag, pricePerKg: rate.pricePerKg, currency: rate.currency } : { ...entry, pricePerKg: '' };
+  };
+  const update = (key: keyof Entry, value: string) => setForm(previous => {
+    if (!previous) return previous;
+    const next = { ...previous, [key]: value };
+    if (key === 'material') return withMonthlyRate({ ...next, currency: '' }, true);
+    return ['date', 'kgPerBag', 'currency'].includes(key) ? withMonthlyRate(next) : next;
+  });
   const summary = report?.summary.filter(r => !filter || r.material === filter) ?? [];
   const entries = report?.entries.filter(r => !filter || r.material === filter) ?? [];
   return <section className="mt-5 space-y-5" aria-label="Recycled materials">
@@ -115,14 +125,14 @@ export function RecycledMaterials() {
       <label className="text-sm">Date<input className={INPUT} type="date" required value={form.date} onChange={e => update('date', e.target.value)} /></label>
       <label className="text-sm">Recycled material<select className={INPUT} value={form.material} onChange={e => update('material', e.target.value)}>{materials.map(m => <option key={m}>{m}</option>)}</select></label>
       <label className="text-sm">Supplier<input className={INPUT} maxLength={200} value={form.supplier} onChange={e => update('supplier', e.target.value)} /></label>
-      <label className="text-sm">Monthly bag rate<select className={INPUT} value="" onChange={e => { const rate = rates.find(r => r.id === e.target.value); if (rate) setForm({ ...form, kgPerBag: rate.kgPerBag, pricePerKg: rate.pricePerKg, currency: rate.currency }); }}><option value="">Select a saved option</option>{rates.filter(r => r.month === form.date.slice(0,7) && r.material === form.material).map(r => <option key={r.id} value={r.id}>{r.kgPerBag} kg bag · {r.currency} {r.pricePerKg}/kg</option>)}</select></label>
+      <label className="text-sm">Monthly bag rate<select className={INPUT} value={rates.find(r => r.month === form.date.slice(0,7) && r.material === form.material && Number(r.kgPerBag) === Number(form.kgPerBag) && r.currency === form.currency && r.pricePerKg === form.pricePerKg)?.id ?? ''} onChange={e => { const rate = rates.find(r => r.id === e.target.value); if (rate) setForm({ ...form, kgPerBag: rate.kgPerBag, pricePerKg: rate.pricePerKg, currency: rate.currency }); }}><option value="">Select a saved option</option>{rates.filter(r => r.month === form.date.slice(0,7) && r.material === form.material).map(r => <option key={r.id} value={r.id}>{r.kgPerBag} kg bag · {r.currency} {r.pricePerKg}/kg</option>)}</select></label>
       <label className="text-sm">kg per bag<input className={INPUT} type="number" required min="0.001" max="1000000000" step="0.001" value={form.kgPerBag} onChange={e => update('kgPerBag', e.target.value)} /></label>
       <label className="text-sm">Number of bags<input className={INPUT} type="number" required min="1" max="1000000000" step="1" value={form.bags} onChange={e => update('bags', e.target.value)} /></label>
       <label className="text-sm">Price per kg<input className={INPUT} type="number" required min="0" max="1000000000" step="0.0001" value={form.pricePerKg} onChange={e => update('pricePerKg', e.target.value)} /></label>
       <label className="text-sm">Currency<select className={INPUT} required value={form.currency} onChange={e => update('currency', e.target.value)}><option value="">Select currency</option>{['UGX','USD','NGN','GHS','ZAR'].map(c => <option key={c}>{c}</option>)}</select></label>
       <label className="text-sm">Notes<textarea className={INPUT} maxLength={1000} value={form.notes} onChange={e => update('notes', e.target.value)} /></label>
       {editing && <><label className="text-sm">Status<select className={INPUT} value={form.status} onChange={e => update('status', e.target.value)}><option>Active</option><option>Voided</option></select></label><label className="text-sm sm:col-span-2">Correction / void reason<textarea className={INPUT} required maxLength={500} value={form.correctionReason} onChange={e => update('correctionReason', e.target.value)} /></label></>}
-    </fieldset><p className="text-sm text-gray-600">{form.bags ? `${display(Number(form.bags)*Number(form.kgPerBag))} kg` : 'Enter bags to calculate kg'}{form.bags && form.pricePerKg && form.currency ? ` · ${form.currency} ${display(Number(form.bags)*Number(form.kgPerBag)*Number(form.pricePerKg))} estimated value` : ''}. Saved totals are calculated by the server.</p><div className="flex gap-3"><button className={BUTTON} disabled={busy || pending}>{busy ? 'Saving…' : 'Save bag entry'}</button><button className={BUTTON} type="button" disabled={busy || pending} onClick={() => setForm(null)}>Cancel</button></div></form></Card>}
+    </fieldset><p className="text-sm text-gray-500">Price per kg fills from the monthly rate for the selected material, bag size and currency. If no single rate matches, select a monthly bag rate or enter the price manually.</p><p className="text-sm text-gray-600">{form.bags ? `${display(Number(form.bags)*Number(form.kgPerBag))} kg` : 'Enter bags to calculate kg'}{form.bags && form.pricePerKg && form.currency ? ` · ${form.currency} ${display(Number(form.bags)*Number(form.kgPerBag)*Number(form.pricePerKg))} estimated value` : ''}. Saved totals are calculated by the server.</p><div className="flex gap-3"><button className={BUTTON} disabled={busy || pending}>{busy ? 'Saving…' : 'Save bag entry'}</button><button className={BUTTON} type="button" disabled={busy || pending} onClick={() => setForm(null)}>Cancel</button></div></form></Card>}
     {loading && <p role="status">Loading saved recycled materials…</p>}
     {report && <><div className="grid gap-3 sm:grid-cols-3"><Card><p className="text-sm text-gray-500">Monthly bags · all materials</p><p className="mt-2 text-2xl font-semibold">{display(report.bags)}</p><p className="text-sm">{display(report.kg)} kg</p></Card>{Object.entries(report.totals).map(([currency,total]) => <Card key={currency}><p className="text-sm text-gray-500">Monthly value · {currency}</p><p className="mt-2 text-2xl font-semibold">{display(total)}</p></Card>)}</div>
       <Card><h3 className="mb-3 font-semibold">Daily bags · {month}{filter ? ` · ${filter}` : ''}</h3><div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm"><thead><tr className="border-b">{['Material','kg/bag','Currency','Price/kg',...report.days.map(d => d.slice(-2)),'Total bags','Total kg','Total amount'].map((h,i) => <th key={i} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{summary.map(r => <tr key={[r.material,r.kgPerBag,r.currency,r.pricePerKg].join(':')} className="border-b"><td className="px-3 py-3">{r.material}</td><td className="px-3 py-3">{display(r.kgPerBag)}</td><td className="px-3 py-3">{r.currency}</td><td className="px-3 py-3">{display(r.pricePerKg)}</td>{report.days.map(d => <td key={d} className="px-3 py-3 tabular-nums">{r.daily[d] ? display(r.daily[d]) : '—'}</td>)}<td className="px-3 py-3">{display(r.bags)}</td><td className="px-3 py-3">{display(r.kg)}</td><td className="px-3 py-3">{display(r.amount)}</td></tr>)}</tbody></table></div>{!summary.length && <p className="mt-3 text-sm text-gray-500">No active bag entries for this selection.</p>}<p className="mt-3 text-xs text-gray-500">Different bag sizes, prices and currencies are shown separately. Voided entries are excluded from totals.</p></Card>
