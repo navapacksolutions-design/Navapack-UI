@@ -79,3 +79,10 @@ Spares Quantity now initializes stock immediately when adding an item. Admin can
 also initialize existing spares through Edit → Quantity or Stock IN without
 opening-request permissions or independent approval. The previous authority
 notice is removed. Deploy backend migration 0022 and rebuild the frontend.
+
+Recycling Module 2 supports **Bag options & monthly rates**: configure multiple
+kg-per-bag sizes and per-kg prices by material, month and currency. Selecting an
+option copies its weight and price into a bag entry; later option edits do not
+reprice saved entries. Entries without a saved bag weight retain the original
+40 kg default. Reports and Excel separate bag sizes and sum actual entry weights.
+This uses versioned shared entries and requires no database migration.
