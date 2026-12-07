@@ -5,8 +5,7 @@ import { FINISHED_GOODS, FINISHED_CATEGORY_LABEL, replaceFinishedCatalog, type F
 import { useAuth } from './AuthContext';
 import { useQuality } from './QualityContext';
 import { subjectHeld } from '@erp/lib/quality';
-import { assertManualFinishedINQC, assertFinishedReceiptQC, rawHeldQuantity } from '@erp/lib/qualityIntegration';
-import { rawMaterialBalance } from '@erp/lib/rawMaterialData';
+import { assertManualFinishedINQC, assertFinishedReceiptQC } from '@erp/lib/qualityIntegration';
 import { createContext, useContext, useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import { fetchRawInventory, postRawMovement, persistRawPlan, inventoryError, type RawStockValuation } from '@erp/lib/rawInventoryApi';
 import { validatePlan, type ProcurementItem } from '@erp/lib/procurement';
@@ -173,7 +172,6 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     if(!account||rawLoading||rawError||!rawCanPost)throw new Error('Load inventory and check your Stock IN/OUT permissions before posting.');
     const material = rawMaterials.find(m => m.id === movement.materialId);
     if (!material || material.category !== movement.category || material.unit !== movement.unit || !Number.isFinite(movement.quantity) || movement.quantity <= 0) throw new Error('Invalid raw material movement');
-    if (movement.movementType === 'OUT') { const balance = rawMaterialBalance(material, rawCurrent.current).currentStock; const held = rawHeldQuantity(quality.getState(), rawCurrent.current, material.id); if (held > 0 && (balance === null || movement.quantity > Math.max(0, balance - held))) throw new Error('Raw Material OUT cannot consume pending/rejected QC receipts. Physical receipt is not acceptance.'); }
     const {requestId,...entry}=movement;
     const next={...entry,materialName:material.name,id:requestId??crypto.randomUUID()};
     const saved=account.startsWith('demo-')?next:await postRawMovement(next).catch(e=>{throw new Error(inventoryError(e));});
