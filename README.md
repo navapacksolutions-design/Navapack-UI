@@ -91,3 +91,7 @@ Module 2 bag entries automatically fill price per kg from saved monthly rates
 when material, entry month, bag size or currency changes. Missing or ambiguous
 rates clear the previous price; users can select a monthly option or enter a
 manual price. Opening a saved entry preserves its original price.
+
+Costing now shows RM Prices only. Admin and Accounts can add or edit material labels and VAT-inclusive bag prices. A separate saved bag weight setting (kg) is reused for all RM prices; changing it recalculates every per-kg price. Per Kg is bag price divided by bag weight; Per Kg Without VAT is Per Kg divided by 1.18. RM prices use the shared-entry save workflow; deploy the matching backend update to enable the rm-prices and rm-price-settings scopes. Other costing components remain in the source but are not shown on this page.
+
+Import Purchases now saves a separate exchange rate and import cost settings, plus item description, quantity (MT) and USD/MT. Initial settings come from the supplied sample and must be saved before adding items. IFL, excise, transport and offloading are calculated per kg. Added charges/kg are shown separately from total landed cost/MT; NET VAT/kg includes CFR plus charges without dividing by 1.18. Bag prices can use either landed cost or CFR, selected in import settings. Changes to settings recalculate all import rows. Deploy the matching backend import-prices and import-price-settings scopes. Formula regression checks: node --import tsx --test tests/importCosting.test.ts.
