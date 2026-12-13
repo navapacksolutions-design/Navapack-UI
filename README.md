@@ -42,6 +42,13 @@ enabled using `VITE_ENABLE_MOCK_LOGIN=true`.
 
 Validation: `npm run lint`, `npm run build`, and `npm run test:reports`.
 
+Job Cards → Create Job Card lets Admin/Receptionist prepare production for a new
+product or replenish an existing finished-goods variant at any stock balance.
+Choose a saved production model, quantity, date and process steps; the saved card
+opens its planned costing sheet using the model recipe and production routing.
+Production quantity is additional output, independent of current stock. Creating
+the card does not post inventory movements. Backend role checks remain required.
+
 Inventory now includes **Machine Production & Waste** at `/erp/machine-production`.
 It saves daily machine/shift usage, individual output measurements, roll weights,
 waste and operator details through the integrated backend. Date and machine
