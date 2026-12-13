@@ -91,6 +91,7 @@ export interface JobCardStageEntry {
 }
 
 export interface JobCard {
+  costingMixing?: import('@erp/pages/JobCards/JobMixing').JobMixingSnapshot;
   persistedWorkflow?: boolean;
   storeIssueComplete?: boolean;
   workflowKey?: number;

@@ -49,6 +49,15 @@ opens its planned costing sheet using the model recipe and production routing.
 Production quantity is additional output, independent of current stock. Creating
 the card does not post inventory movements. Backend role checks remain required.
 
+Existing products also include saved Costing → Mixing products, with their colour
+and stable mix ID. Selecting one loads its Kgs and Actual Mixing rows directly;
+choose the recipe basis, link positive rows to exact kg raw-material records and
+enter the expected output from that mix. The card scales those requirements to
+the requested kg output and saves an immutable mix/version snapshot on its costing
+tab. It does not need a duplicate production model. Reloading is required if the
+saved mix changes before submission. Costing product selection does not create a
+Finished Goods variant or invent a kg-to-carton conversion.
+
 Inventory now includes **Machine Production & Waste** at `/erp/machine-production`.
 It saves daily machine/shift usage, individual output measurements, roll weights,
 waste and operator details through the integrated backend. Date and machine
