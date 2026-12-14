@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '@erp/lib/api';
 import { inventoryError } from '@erp/lib/rawInventoryApi';
+import { SearchSelect } from '@erp/components/ui/SearchSelect';
 import { Link } from 'react-router-dom';
 import { fetchMachines, type MachineRegister } from '@erp/lib/machinesApi';
 
@@ -31,7 +32,6 @@ export function MachineProduction() {
   const departmentName = departmentOptions.find(d => d.id === form.department_master_id)?.name ?? selectedMachine?.department ?? '';
   const showRoll = usesRolls(departmentName);
   const showCartons = usesCartons(departmentName);
-  const filteredStockItems = stockItems.filter(item => item.label.toLowerCase().includes(itemSearch.trim().toLowerCase()));
   const availableMachines = register.machines.filter(m => m.active && (!form.department_master_id || m.departmentId === form.department_master_id));
   const supportedProcesses = register.processes.filter(p => selectedMachine?.processIds?.includes(p.id));
   async function load(filters = { from, to, machine }) {
@@ -50,6 +50,7 @@ export function MachineProduction() {
   async function save(event: FormEvent) {
     event.preventDefault(); if (saving) return;
     setError(''); setNotice('');
+    if (itemSearch.trim() && !form.item) { setError('Choose a stock item from the matching results.'); return; }
     const output = weights.split(/[\s,;]+/).filter(Boolean);
     if (output.some(w => !Number.isFinite(Number(w)) || Number(w) <= 0)) { setError('Enter positive output weights separated by commas or new lines.'); return; }
     setSaving(true);
@@ -82,7 +83,7 @@ export function MachineProduction() {
 
       <label className="text-sm">Process{supportedProcesses.length ? <select className={inputClass} value={form.process} onChange={e => { setForm({ ...form, process: e.target.value }); requestId.current = crypto.randomUUID(); }}><option value="">Select a process</option>{supportedProcesses.map(p => <option key={p.id} value={p.name}>{p.name}</option>)}</select> : <input className={inputClass} maxLength={150} value={form.process} onChange={e => { setForm({ ...form, process: e.target.value }); requestId.current = crypto.randomUUID(); }} />}</label>
       <label className="text-sm">Shift<select className={inputClass} value={form.shift} onChange={e => { setForm({ ...form, shift: e.target.value }); requestId.current = crypto.randomUUID(); }}><option value="">Select a shift</option><option value="Day">Day</option><option value="Night">Night</option></select></label>
-      <div className="text-sm"><label className="block">Search stock items<input type="search" className={inputClass} placeholder="Type to filter, e.g. LD" value={itemSearch} onChange={e => { setItemSearch(e.target.value); setForm({ ...form, item: '' }); requestId.current = crypto.randomUUID(); }} /></label><label className="mt-2 block">Item / bag size<select className={inputClass} value={form.item} onChange={e => { setForm({ ...form, item: e.target.value }); requestId.current = crypto.randomUUID(); }}><option value="">Select a stock item</option>{filteredStockItems.map(item => <option key={item.id} value={item.label}>{item.label}</option>)}</select>{!stockItems.length && <span className="text-xs text-slate-500">No stock items available. Add items in Finished Goods, then use Filter / Reload.</span>}{!!stockItems.length && !filteredStockItems.length && <span className="text-xs text-slate-500">No stock items match your search.</span>}</label></div>
+      <div className="text-sm"><label htmlFor="production-stock-item" className="mb-1 block">Item / bag size</label><SearchSelect inputId="production-stock-item" label="Item / bag size" value={itemSearch} options={stockItems.map(item => ({ id: item.id, name: item.label }))} onChange={value => { setItemSearch(value); setForm({ ...form, item: '' }); requestId.current = crypto.randomUUID(); }} onSelect={item => { setItemSearch(item.name); setForm({ ...form, item: item.name }); requestId.current = crypto.randomUUID(); }} />{!stockItems.length && <span className="text-xs text-slate-500">No stock items available. Add items in Finished Goods, then use Filter / Reload.</span>}</div>
       {fields.filter(([key]) => (key !== 'cartons' || showCartons) && (key !== 'roll_weight_kg' || showRoll)).map(([key, label, type, required]) => <label key={key} className="text-sm">{label}{required ? ' *' : ''}<input className={inputClass} type={type} required={required} max={type === 'date' ? today() : undefined} min={type === 'number' ? (key === 'roll_weight_kg' ? '0.001' : '0') : undefined} step={type === 'number' ? (['roll_weight_kg', 'waste_kg'].includes(key) ? '0.001' : key === 'temperature_c' ? '0.01' : '1') : undefined} value={String(form[key])} onChange={e => { setForm({ ...form, [key]: e.target.value }); requestId.current = crypto.randomUUID(); }} /></label>)}
     </div>
     <label className="block text-sm">Output weights (kg)<textarea className={inputClass} rows={3} placeholder="6.4, 6.4, 6.5 — enter each measured output weight" value={weights} onChange={e => { setWeights(e.target.value); requestId.current = crypto.randomUUID(); }} /><span className="text-slate-500">Enter each measurement separately; repeated weights can be entered multiple times. Total output: {weights.split(/[\s,;]+/).filter(Boolean).reduce((s, v) => s + (Number(v) || 0), 0).toFixed(3)} kg.</span></label>
