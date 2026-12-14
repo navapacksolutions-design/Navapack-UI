@@ -7,7 +7,7 @@ export interface InventoryMachine {
 }
 export interface MachineRegister {
   machines: InventoryMachine[]; processes: JobProductionStage[]; canAdd: boolean; canEdit: boolean;
-  canAddProcess?: boolean; canEditProcess?: boolean;
+  canDelete?: boolean; canAddProcess?: boolean; canEditProcess?: boolean;
 }
 export async function fetchMachines() {
   return (await api.get<MachineRegister>('/machines/', { timeout: 15000 })).data;
@@ -15,4 +15,8 @@ export async function fetchMachines() {
 export async function saveMachine(machine: Omit<InventoryMachine, 'id'>, id?: string) {
   return id ? (await api.patch<InventoryMachine>(`/machines/${id}/`, machine, { timeout: 15000 })).data
     : (await api.post<InventoryMachine>('/machines/', machine, { timeout: 15000 })).data;
+}
+
+export async function deleteMachine(id: string) {
+  await api.delete(`/machines/${id}/`, { timeout: 15000 });
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchMachines, saveMachine, type InventoryMachine, type MachineRegister } from '@erp/lib/machinesApi';
+import { fetchMachines, saveMachine, deleteMachine, type InventoryMachine, type MachineRegister } from '@erp/lib/machinesApi';
 import { inventoryError } from '@erp/lib/rawInventoryApi';
 import { useSharedEntry, useSharedEntryAccess } from '@erp/context/SharedEntriesContext';
 import type { Department } from '@erp/types';
@@ -30,6 +30,16 @@ export function Machines() {
     catch (cause) { setError(inventoryError(cause)); }
     finally { setSaving(false); }
   }
+  async function remove(machine: InventoryMachine) {
+    if (saving || !window.confirm(`Delete machine "${machine.name}"? This cannot be undone. Machines with production history must be marked inactive instead.`)) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await deleteMachine(machine.id);
+      if (editId === machine.id) { setEditId(undefined); setForm(empty()); }
+      setNotice('Machine deleted.'); await load();
+    } catch (cause) { setError(inventoryError(cause)); }
+    finally { setSaving(false); }
+  }
   const input = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900';
   return <div className="space-y-5 p-4 md:p-6">
     <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-semibold">Machines</h1><p className="mt-1 text-sm text-slate-600">Each machine belongs to a department and can be selected in daily production entries and job-card routing.</p></div><Link className="rounded-lg border px-4 py-2" to="/masters?section=departments">Manage departments</Link><Link className="rounded-lg border px-4 py-2" to="/machine-production">Production & Waste →</Link></header>
@@ -44,6 +54,6 @@ export function Machines() {
       <div className="flex gap-3"><button className="rounded-lg bg-blue-700 px-5 py-2 text-white">{saving ? 'Saving…' : editId ? 'Save changes' : 'Add machine'}</button>{editId && <button type="button" className="rounded-lg border px-4 py-2" onClick={() => { setEditId(undefined); setForm(empty()); }}>Cancel</button>}</div>
     </fieldset></form>}
     {showProcesses && <SupportedProcessesEditor processes={data.processes} canAdd={!!data.canAddProcess} canEdit={!!data.canEditProcess} onClose={() => setShowProcesses(false)} onSaved={async (process, added) => { await load(); if (added) setForm(current => ({ ...current, processIds: [...new Set([...current.processIds, process.id])] })); }} />}
-    <section className="overflow-x-auto rounded-xl border bg-white"><h2 className="p-4 text-lg font-semibold">Machine register</h2><table className="w-full text-left text-sm"><thead className="bg-slate-100"><tr>{['Machine', 'Department / type', 'Processes', 'Status', ''].map((s, i) => <th className="p-3" key={i}>{s}</th>)}</tr></thead><tbody>{data.machines.map(m => <tr className="border-t" key={m.id}><td className="p-3 font-medium">{m.name}<p className="max-w-xs whitespace-pre-wrap text-xs font-normal text-slate-500">{m.notes}</p></td><td className="p-3">{m.department}<br />{m.type}</td><td className="p-3">{(m.processIds ?? []).map(id => data.processes.find(p => p.id === id)?.name ?? id).join(', ')}</td><td className="p-3">{m.active ? 'Active' : 'Inactive'}</td><td className="p-3">{data.canEdit && <button disabled={saving} className="rounded border px-3 py-1" onClick={() => { setEditId(m.id); setForm({ ...empty(), ...m }); setNotice(''); }}>Edit</button>}</td></tr>)}</tbody></table>{!data.machines.length && <p className="p-4 text-slate-500">{loading ? 'Loading machines…' : error ? 'Unable to load machines. Try Reload machines.' : 'No machines registered yet.'}</p>}</section>
+    <section className="overflow-x-auto rounded-xl border bg-white"><h2 className="p-4 text-lg font-semibold">Machine register</h2><table className="w-full text-left text-sm"><thead className="bg-slate-100"><tr>{['Machine', 'Department / type', 'Processes', 'Status', 'Actions'].map((s, i) => <th className="p-3" key={i}>{s}</th>)}</tr></thead><tbody>{data.machines.map(m => <tr className="border-t" key={m.id}><td className="p-3 font-medium">{m.name}<p className="max-w-xs whitespace-pre-wrap text-xs font-normal text-slate-500">{m.notes}</p></td><td className="p-3">{m.department}<br />{m.type}</td><td className="p-3">{(m.processIds ?? []).map(id => data.processes.find(p => p.id === id)?.name ?? id).join(', ')}</td><td className="p-3">{m.active ? 'Active' : 'Inactive'}</td><td className="p-3">{data.canEdit && <button disabled={saving} className="rounded border px-3 py-1" onClick={() => { setEditId(m.id); setForm({ ...empty(), ...m }); setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>}{data.canDelete && <button type="button" disabled={saving} className="ml-2 rounded border border-red-300 px-3 py-1 text-red-700" onClick={() => void remove(m)}>Delete</button>}</td></tr>)}</tbody></table>{!data.machines.length && <p className="p-4 text-slate-500">{loading ? 'Loading machines…' : error ? 'Unable to load machines. Try Reload machines.' : 'No machines registered yet.'}</p>}</section>
   </div>;
 }
