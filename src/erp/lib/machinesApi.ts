@@ -7,6 +7,7 @@ export interface InventoryMachine {
 }
 export interface MachineRegister {
   machines: InventoryMachine[]; processes: JobProductionStage[]; canAdd: boolean; canEdit: boolean;
+  departments?: { id: string; name: string }[];
   canDelete?: boolean; canAddProcess?: boolean; canEditProcess?: boolean;
 }
 export async function fetchMachines() {
