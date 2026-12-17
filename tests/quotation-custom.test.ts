@@ -14,3 +14,21 @@ test('custom quotations support new items, VAT, LED and the requested terms', ()
  assert.ok(quotationTotals(q).tax > 0); assert.ok(quotationTotals(q).led! > 0);
  q.lines[0].quantity = 20; assert.throws(() => quotationTotals(q), /weight source changed/);
 });
+
+test('VAT is fixed at 18% for new quotations and can be excluded for either product type', () => {
+ for (const type of ['stock', 'custom'] as const) {
+  const q = createQuotation({ ...COMPANY_DEFAULTS, taxRate: 7 }, [], { id: 'test', name: 'Test', role: 'admin' } as any);
+  assert.equal(q.taxRate, 18);
+  q.customer.customerType = 'B2C';
+  q.taxMode = 'exclusive';
+  q.lines = [{ ...blankQuotationLine(), type, description: 'Bag', unit: 'kg', quantity: 1, unitPrice: 100 }];
+  assert.equal(quotationTotals(q).tax, 18);
+  assert.equal(quotationTotals(q).total, 118);
+  q.taxRate = 0;
+  assert.equal(quotationTotals(q).tax, 0);
+  assert.equal(quotationTotals(q).total, 100);
+  q.taxMode = 'inclusive'; q.taxRate = 18; q.lines[0].unitPrice = 118;
+  assert.equal(quotationTotals(q).tax, 18);
+  assert.equal(quotationTotals(q).total, 118);
+ }
+});
