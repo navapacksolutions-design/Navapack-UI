@@ -52,3 +52,7 @@ export async function saveQuotationSnapshot(quotation: Quotation) {
   });
   return data;
 }
+
+export async function deleteQuotationDraft(id: string, version: number) {
+  await api.delete(`/quotation-drafts/${id}/`, { params: { expected_version: version } });
+}

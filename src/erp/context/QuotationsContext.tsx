@@ -7,7 +7,7 @@ import { useCosting } from './CostingContext';
 import { useSalesOrders } from './SalesOrdersContext';
 import { createQuotation, submitQuotation, approveQuotation, sendQuotation, recordQuotationResponse, quotationEvent, validateQuotation, validateQuotationSources, reviseQuotation, quotationConversionDraft, QUOTATION_EDIT_ROLES, QUOTATION_APPROVE_ROLES, type Quotation, type QuotationResponse } from '@erp/lib/quotations';
 import { api } from '@erp/lib/api';
-import { saveQuotationSnapshot, saveQuotationDraft, loadQuotationDrafts } from '@erp/lib/quotationApi';
+import { saveQuotationSnapshot, saveQuotationDraft, loadQuotationDrafts, deleteQuotationDraft } from '@erp/lib/quotationApi';
 import { FINISHED_BY_ID } from '@erp/lib/finishedGoodsData';
 import { useSharedEntry } from './SharedEntriesContext';
 
@@ -27,7 +27,7 @@ function restoreWorkspace(saved: Quotation[], workspace: Quotation[]) {
   });
   return [...merged, ...workspace.filter(q => !saved.some(server => server.id === q.id) && !q.draftVersion)];
 }
-interface Value { quotations: Quotation[]; loading: boolean; loadError: string; reload: () => Promise<void>; generateQuotation: (source: { customerId?: string; prospectId?: string; estimateId?: string }) => Quotation; reject: (id: string, remarks: string) => void; saveEmailDraft: (id: string, to: string, cc: string, subject: string, message: string) => void; create: () => Quotation; edit: (draft: Quotation) => Promise<void>; linkEstimate: (id: string, lineId: string, estimateId: string) => void; submit: (id: string) => Promise<void>; approve: (id: string) => void; requestChanges: (id: string, remarks: string) => void; send: (id: string) => void; respond: (id: string, response: Omit<QuotationResponse, 'id' | 'revision'>) => void; revise: (id: string, duplicate?: boolean) => Quotation; convert: (id: string, customerId: string, requiredDate: string) => Promise<string> }
+interface Value { remove: (id: string) => Promise<void>; quotations: Quotation[]; loading: boolean; loadError: string; reload: () => Promise<void>; generateQuotation: (source: { customerId?: string; prospectId?: string; estimateId?: string }) => Quotation; reject: (id: string, remarks: string) => void; saveEmailDraft: (id: string, to: string, cc: string, subject: string, message: string) => void; create: () => Quotation; edit: (draft: Quotation) => Promise<void>; linkEstimate: (id: string, lineId: string, estimateId: string) => void; submit: (id: string) => Promise<void>; approve: (id: string) => void; requestChanges: (id: string, remarks: string) => void; send: (id: string) => void; respond: (id: string, response: Omit<QuotationResponse, 'id' | 'revision'>) => void; revise: (id: string, duplicate?: boolean) => Quotation; convert: (id: string, customerId: string, requiredDate: string) => Promise<string> }
 const Context = createContext<Value | undefined>(undefined);
 export function QuotationsProvider({ children }: { children: ReactNode }) {
   const [workspace, setWorkspace] = useSharedEntry<Quotation[]>('quotation-workspace', []);
@@ -51,6 +51,13 @@ export function QuotationsProvider({ children }: { children: ReactNode }) {
   const replace = (q: Quotation) => publish(current.current.map(row => row.id === q.id ? q : row));
   const check = (q: Quotation) => { if (!(q.customer.customerId && customers.some(c => c.id === q.customer.customerId)) && !(q.customer.prospectId && prospects.some(p => p.id === q.customer.prospectId))) throw new Error('Select an exact existing customer/prospect before approval.'); validateQuotation(q); validateQuotationSources(q, estimates, versions); if (q.lines.some(l => l.type === 'stock' && FINISHED_BY_ID.get(l.productId ?? '')?.unit !== l.unit)) throw new Error('Use the exact existing product unit; no carton/piece conversion is inferred.'); };
   return <Context.Provider value={{ quotations, loading, loadError, reload,
+    remove: async id => {
+      const u = actor(), q = get(id);
+      if (q.salesOrderId || getOrders().some(o => o.quotationId === q.rootId)) throw new Error('This quotation is linked to a Sales Order and cannot be deleted.');
+      if (q.createdById !== u.id) throw new Error('Only the creator can delete this quotation.');
+      if (!u.id.startsWith('demo-') && q.draftVersion) await deleteQuotationDraft(id, q.draftVersion);
+      if (accountId.current === u.id) publish(current.current.filter(row => row.id !== id));
+    },
     reject: (id, remarks) => replace(rejectQuotation(get(id), remarks, actor(QUOTATION_APPROVE_ROLES))),
     saveEmailDraft: (id, to, cc, subject, message) => { const q = get(id), u = actor(); check(q); const draft = emailDraft(q, to, cc, subject, message, u); replace({ ...q, emailDrafts: [...(q.emailDrafts ?? []), draft], events: [...q.events, quotationEvent(u, 'Email draft prepared', 'No provider transmission, delivery or status change.')] }); },
     generateQuotation: source => {
