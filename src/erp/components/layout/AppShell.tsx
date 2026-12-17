@@ -76,9 +76,9 @@ const FINANCE_NAV_ITEMS: NavItem[] = [
 const NAV_GROUPS = [
   { label: "Overview", routes: ["/", "/activity-history"] },
   { label: "Configuration", routes: ["/masters", "/production-models", "/production-processes"] },
-  { label: "Sales", routes: ["/quotations", "/sales-orders"] },
+  { label: "Sales", routes: ["/quotations", "/sales-orders", "/job-cards"] },
   { label: "Procurement", routes: ["/procurement", "/purchase-orders", "/goods-received-notes"] },
-  { label: "Production", routes: ["/job-cards", "/qc", "/finance/quality"] },
+  { label: "Production", routes: ["/qc", "/finance/quality"] },
   { label: "Inventory", routes: ["/stock", "/raw-materials", "/machines", "/machine-production", "/spares", "/consumables", "/recycling"] },
   { label: "Finance & Tracking", routes: ["/account-erp", "/costing", "/track-trace"] },
 ];
