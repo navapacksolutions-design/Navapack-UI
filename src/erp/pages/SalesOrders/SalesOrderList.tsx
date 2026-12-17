@@ -1,10 +1,9 @@
-import { SalesSummary } from '@erp/components/SalesSummary';
 import { useInventory } from '@erp/context/InventoryContext';
 import { useJobCards } from '@erp/context/JobCardsContext';
 import { orderFulfillmentStatus } from '@erp/lib/fulfillment';
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Download, FileText, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, FileText, Plus, Search, X } from "lucide-react";
 import { useSalesOrders } from '@erp/context/SalesOrdersContext';
 
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -14,6 +13,7 @@ import { StatusBadge } from "@erp/components/ui/StatusBadge";
 import type { SalesOrder } from "@erp/types";
 
 const PAGE_SIZE = 8;
+const formatMoney = (value: number) => value.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 type SortKey = "newest" | "oldest" | "customer" | "jobcards";
 
@@ -48,9 +48,9 @@ const isThisMonth = (d: string) => {
 
 function downloadCsv(rows: SalesOrder[]) {
   const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const header = ["Order number", "Customer Name", "Order Date", "Marketing Person Name", "Customer Type", "Requisition Order", "Item", "Quantity", "Unit", "Per Unit Price", "Total Price", "Order Total", "Status", "Job cards"];
+  const header = ["Order number", "Quotation", "Currency", "Customer Name", "Order Date", "Marketing Person Name", "Customer Type", "Requisition Order", "Item", "Quantity", "Unit", "Per Unit Price", "Total Price", "Order Total", "Status", "Job cards"];
   const lines = rows.flatMap((o) => (o.items?.length ? o.items : [undefined]).map((item) => [
-    o.orderNumber, o.customerName, o.date, o.marketingPersonName ?? "", o.customerType ?? "", o.requisitionOrder ?? "",
+    o.orderNumber, o.quotationNumber ?? "", o.currency ?? "", o.customerName, o.date, o.marketingPersonName ?? "", o.customerType ?? "", o.requisitionOrder ?? "",
     item?.itemName ?? "", item?.quantity ?? "", item?.unit ?? "", item?.unitPrice ?? "", item?.totalPrice ?? "",
     o.orderTotal ?? "", o.status, o.jobCardIds.length,
   ].map(escape).join(",")));
@@ -130,14 +130,14 @@ export function SalesOrderList() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === 'visible') void reloadOrders(); };
-    void reloadOrders(); window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
+    void reloadOrders(); window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', refresh);
+    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
   }, [reloadOrders]);
   const orders = useMemo(() => sourceOrders.map(order => ({ ...order, status: orderFulfillmentStatus(order, ledger, cards) })), [sourceOrders, ledger, cards]);
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => { if (location.pathname === '/sales-orders/new') navigate('/quotations', { replace: true }); }, [location.pathname, navigate]);
-  const [success] = useState('');
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sort, setSort] = useState<SortKey>("newest");
@@ -167,7 +167,7 @@ export function SalesOrderList() {
     const rows = orders.filter(
       (o) =>
         (statusFilter === "all" || o.status === statusFilter) &&
-        (!q || o.orderNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.marketingPersonName?.toLowerCase().includes(q)),
+        (!q || o.orderNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.marketingPersonName?.toLowerCase().includes(q) || o.quotationNumber?.toLowerCase().includes(q)),
     );
     return rows.sort((a, b) => {
       switch (sort) {
@@ -196,12 +196,11 @@ export function SalesOrderList() {
 
   return (
     <div className="space-y-6">
-      {success && <p role="status" className="rounded-card border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{success}</p>}
       {/* Header */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-navy">Sales Orders</h1>
-          <p className="mt-1 text-sm text-gray-500">Quotation → Sales Order → Production Manager/Admin approval → Job Card → Store issue.</p>
+          <p className="mt-1 text-sm text-gray-500">Approved quotations appear here automatically as Sales Orders. Open an order to manage fulfillment.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap max-w-full">
           <button
@@ -223,7 +222,7 @@ export function SalesOrderList() {
 
       <div className="flex items-center gap-3"><button disabled={loading} className="text-sm text-navy underline disabled:opacity-50" onClick={() => void reloadOrders()}>Reload Sales Orders</button><p className="text-xs text-gray-500">Sales Orders are loaded from the API.</p></div>
       {loadError && <p role="alert" className="rounded-card bg-red-50 p-3 text-sm text-red-700">{loadError}</p>}
-      <SalesSummary/>
+      <details className="rounded-card border border-gray-200 bg-white px-4 py-3 text-sm"><summary className="cursor-pointer font-medium text-navy">How quotation approval works</summary><p className="mt-2 text-gray-600">When a Project Manager or Production Manager approves a quotation, its Sales Order is created with the approved prices, VAT, LED and terms. Stock items go to fulfillment; customized items use the linked manufacturing Job Card.</p></details>
       {/* Summary */}
       <section aria-label="Order summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Total orders" value={stats.total} hint="All time" />
@@ -245,7 +244,7 @@ export function SalesOrderList() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by order number, customer or marketing person"
+              placeholder="Search orders, quotations, customers or sales representatives"
               className="w-full rounded-card border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy"
             />
           </div>
@@ -304,7 +303,7 @@ export function SalesOrderList() {
         ) : loadError ? (<div className="p-6 text-sm text-red-700">Unable to load Sales Orders. Use Reload Sales Orders to retry.</div>) : orders.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="font-medium text-navy">No sales orders yet</p>
-            <p className="mt-1 text-sm text-gray-500">Create a Sales Order. Allocate a Job Card only for items that need manufacturing.</p>
+            <p className="mt-1 text-sm text-gray-500">Approve a submitted quotation to create its Sales Order automatically.</p>
             <button type="button" onClick={() => navigate('/quotations')} className="mt-4 inline-flex items-center gap-2 rounded-card bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90">
               <Plus size={16} /> Start with quotation
             </button>
@@ -319,62 +318,25 @@ export function SalesOrderList() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1600px] text-left text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50 text-xs text-gray-500">
-                <tr>
-                  <th scope="col" className="px-4 py-3 font-medium">Order</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Customer Name</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Order Date</th>
-                  {['Marketing Person Name', 'Customer Type', 'Requisition Order', 'Item', 'Quantity', 'Unit', 'Per Unit Price', 'Total Price', 'Order Total'].map(label => (
-                    <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">{label}</th>
-                  ))}
-                  <th scope="col" className="px-4 py-3 font-medium">Job card</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Status</th>
-                  <th scope="col" className="px-4 py-3"><span className="sr-only">Open</span></th>
-                </tr>
+            <table className="w-full min-w-[1000px] text-left text-sm">
+              <caption className="sr-only">Sales Orders with source quotations, approved amounts and fulfillment status</caption>
+              <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                <tr>{['Order / date', 'Customer', 'Source quotation', 'Items', 'Order total', 'Fulfillment', 'Status', ''].map((label, i) => <th key={i} scope="col" className={`px-5 py-4 font-semibold ${label === 'Order total' ? 'text-right' : ''}`}>{label || <span className="sr-only">Open order</span>}</th>)}</tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {visible.map((order) => (
-                  <tr key={order.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3">
-                      <Link to={`/sales-orders/${order.id}`} className="font-medium text-navy hover:underline focus:outline-none focus-visible:underline">
-                        {order.orderNumber}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-gray-700">{order.customerName}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-gray-500">{formatDate(order.date)}</td>
-                    <td className="px-4 py-3 text-gray-700">{order.marketingPersonName || '—'}</td>
-                    <td className="px-4 py-3 text-gray-700">{order.customerType || '—'}</td>
-                    <td className="px-4 py-3 text-gray-700">{order.requisitionOrder || '—'}</td>
-                    {(['itemName', 'quantity', 'unit', 'unitPrice', 'totalPrice'] as const).map(field => (
-                      <td key={field} className="px-4 py-3 align-top text-gray-700">
-                        {order.items?.length ? order.items.map(item => (
-                          <div key={item.id} className="whitespace-nowrap py-1 tabular-nums">
-                            {field === 'unitPrice' || field === 'totalPrice'
-                              ? item[field].toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                              : item[field]}
-                          </div>
-                        )) : '—'}
-                      </td>
-                    ))}
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums text-navy">{order.orderTotal === undefined ? '—' : order.orderTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                    <td className="px-4 py-3">
-                      <JobCardLinks order={order} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={order.status} />
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        to={`/sales-orders/${order.id}`}
-                        aria-label={`Open ${order.orderNumber}`}
-                        className="inline-flex rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy"
-                      >
-                        <ChevronRight size={18} />
-                      </Link>
-                    </td>
+                {visible.map(order => <Fragment key={order.id}>
+                  <tr className={`transition-colors hover:bg-emerald-50/40 ${expanded === order.id ? 'bg-emerald-50/40' : ''}`}>
+                    <td className="px-5 py-5 align-top"><Link to={`/sales-orders/${order.id}`} className="whitespace-nowrap font-semibold text-navy hover:underline">{order.orderNumber}</Link><p className="mt-1 text-xs text-gray-500">{formatDate(order.date)}</p></td>
+                    <td className="max-w-[220px] px-5 py-5 align-top"><p className="font-medium text-gray-900">{order.customerName}</p><p className="mt-1 text-xs text-gray-500">{[order.customerType, order.marketingPersonName].filter(Boolean).join(' · ') || '—'}</p>{order.requisitionOrder && <p className="mt-1 text-xs text-gray-500">PO: {order.requisitionOrder}</p>}</td>
+                    <td className="px-5 py-5 align-top">{order.quotationNumber ? <><p className="font-medium text-navy">{order.quotationNumber}</p><p className="mt-1 text-xs text-gray-500">Revision {order.quotationRevision ?? 1}{order.salesOrderApproval ? ' · Approved' : ''}</p></> : <span className="text-gray-400">—</span>}</td>
+                    <td className="px-5 py-5 align-top"><button type="button" aria-expanded={expanded === order.id} aria-controls={`order-items-${order.id}`} onClick={() => setExpanded(expanded === order.id ? null : order.id)} className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 font-medium text-navy hover:border-emerald-500">{order.items?.length ?? 0} item{order.items?.length === 1 ? '' : 's'}<ChevronDown size={14} className={expanded === order.id ? 'rotate-180' : ''}/></button><p className="mt-2 max-w-[220px] truncate text-xs text-gray-500" title={order.items?.[0]?.itemName}>{order.items?.[0]?.itemName ?? 'No item details'}</p></td>
+                    <td className="whitespace-nowrap px-5 py-5 text-right align-top"><p className="font-semibold tabular-nums text-navy">{order.orderTotal === undefined ? '—' : formatMoney(order.orderTotal)}</p><p className="mt-1 text-xs text-gray-500">{order.currency || 'Currency not set'}</p></td>
+                    <td className="px-5 py-5 align-top"><JobCardLinks order={order}/><p className="mt-2 text-xs text-gray-500">{order.items?.some(i => i.fulfillmentSource === 'manufacturing') ? 'Manufacturing' : 'Existing stock'}</p></td>
+                    <td className="px-5 py-5 align-top"><StatusBadge status={order.status}/></td>
+                    <td className="px-5 py-5 align-top"><Link to={`/sales-orders/${order.id}`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-gray-200 px-3 py-1.5 font-medium text-navy hover:bg-gray-50" aria-label={`Open ${order.orderNumber}`}>View<ChevronRight size={14}/></Link></td>
                   </tr>
-                ))}
+                  {expanded === order.id && <tr id={`order-items-${order.id}`}><td colSpan={8} className="bg-gray-50/70 px-5 py-4"><div className="overflow-hidden rounded-lg border border-gray-200 bg-white"><div className="flex flex-wrap justify-between gap-2 border-b bg-gray-50 px-4 py-3"><h3 className="font-semibold text-navy">Items · {order.orderNumber}</h3><p className="text-xs text-gray-500">Prices {order.commercialPricing?.taxMode === 'inclusive' ? 'include VAT' : 'exclude VAT'} · VAT {order.taxRate ?? 0}%</p></div><table className="w-full text-sm"><thead className="text-xs text-gray-500"><tr>{['Product / specifications', 'Quantity', 'Rate', 'Line amount'].map(label => <th key={label} className={`px-4 py-3 ${label === 'Product / specifications' ? 'text-left' : 'text-right'}`}>{label}</th>)}</tr></thead><tbody className="divide-y divide-gray-100">{order.items?.map(item => <tr key={item.id}><td className="max-w-md px-4 py-3"><p className="font-medium text-gray-800">{item.itemName}</p>{item.specifications && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-500">{item.specifications}</p>}</td><td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{item.quantity.toLocaleString('en')} {item.unit}</td><td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{formatMoney(item.unitPrice)}</td><td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{formatMoney(item.totalPrice)}</td></tr>)}</tbody></table><p className="border-t px-4 py-3 text-xs text-gray-500">Amounts in {order.currency || 'the order currency'}. The order total includes the approved VAT, LED and discounts.</p></div></td></tr>}
+                </Fragment>)}
               </tbody>
             </table>
           </div>
