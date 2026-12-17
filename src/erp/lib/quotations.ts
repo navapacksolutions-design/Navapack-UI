@@ -49,7 +49,11 @@ export function validateQuotation(q: Quotation, complete = true) {
   for (const n of [q.terms.advancePercent, q.terms.quantityTolerance]) if (n !== undefined && (!Number.isFinite(n) || n < 0 || n > 100)) throw new Error('Commercial percentages must be 0–100.');
   if (q.terms.creditDays !== undefined && (!Number.isInteger(q.terms.creditDays) || q.terms.creditDays < 0)) throw new Error('Credit days must be nonnegative.');
   if (new Set(q.lines.map(l => l.id)).size !== q.lines.length) throw new Error('Quotation line IDs must be distinct.');
-  if (complete && ((!q.customer.customerId && !q.customer.prospectId) || !q.customer.name.trim() || !['B2B', 'B2C'].includes(q.customer.customerType) || !q.salesRepresentative.trim() || !q.lines.length)) throw new Error('Complete customer, sales representative and at least one line.');
+  if (complete) {
+    if ((!q.customer.customerId && !q.customer.prospectId) || !q.customer.name.trim() || !['B2B', 'B2C'].includes(q.customer.customerType)) throw new Error('Select a saved customer or prospect before submitting for approval.');
+    if (!q.salesRepresentative.trim()) throw new Error('Enter the Sales representative in Document details before submitting for approval.');
+    if (!q.lines.length) throw new Error('Add at least one product before submitting for approval.');
+  }
   if (q.lines.some(l => !l.description.trim() || !l.unit.trim() || (l.type === 'stock' ? !l.productId : !!l.modelId && !l.modelRevision))) throw new Error('Choose exact products/models, descriptions and units for each line.');
   quotationTotals(q);
 }

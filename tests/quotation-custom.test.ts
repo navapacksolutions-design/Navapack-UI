@@ -32,3 +32,12 @@ test('VAT is fixed at 18% for new quotations and can be excluded for either prod
   assert.equal(quotationTotals(q).total, 118);
  }
 });
+
+test('submission validation identifies the missing sales representative', () => {
+ const q = createQuotation(COMPANY_DEFAULTS, [], { id: 'test', name: 'Test', role: 'admin' } as any);
+ q.customer = { ...q.customer, customerId: '1', name: 'Test customer' };
+ q.lines = [{ ...blankQuotationLine(), productId: 'test-product', description: 'Bag', unit: 'kg', quantity: 1, unitPrice: 100 }];
+ assert.throws(() => validateQuotation(q), /Enter the Sales representative in Document details/);
+ q.salesRepresentative = 'Sabir';
+ assert.doesNotThrow(() => validateQuotation(q));
+});
