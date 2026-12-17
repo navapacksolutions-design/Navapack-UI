@@ -121,6 +121,11 @@ Mixing includes fixed production level rate settings (UGX/kg): Extruder 1,800; P
 Sales Orders includes **Add Sales Order** for Admin and Receptionist users. It opens
 `/erp/sales-orders/new` and saves a direct order without requiring or generating a
 quotation. Select a saved customer, sales representative, currency, item sources
-and pricing. Direct orders start as drafts; Production Manager/Admin approval
+and pricing. Direct orders start as drafts; Project Manager, Production Manager or Admin approval
 creates manufacturing Job Cards. The existing quotation-based workflow remains
 available through **Start with quotation**.
+
+Project Manager and Production Manager logins include Sales Orders in navigation.
+The Sales Order approvals queue lists saved orders awaiting approval, with review
+and confirmation actions. Approval records the manager and date, and creates the
+manufacturing Job Card once. Deploy backend migration erp.0022.

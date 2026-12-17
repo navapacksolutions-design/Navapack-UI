@@ -33,7 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/activity-history", label: "Entry History", icon: ClipboardList, roles: ["admin", "project_manager", "production_manager", "accounts"] },
   { to: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["project_manager", "receptionist", "production_manager", "store_keeper", "production_operator", "recycling_operator", "accounts", "admin"] },
   { to: "/purchase-orders", label: "Purchase Orders", icon: FileText, roles: ["admin", "store_keeper", "project_manager", "production_manager", "accounts"] },
-  { to: "/sales-orders", label: "Sales Orders", icon: FileText, roles: ["receptionist", "admin"] },
+  { to: "/sales-orders", label: "Sales Orders", icon: FileText, roles: ["receptionist", "admin", "project_manager", "production_manager"] },
   { to: "/goods-received-notes", label: "Goods Received Notes", icon: ClipboardList, roles: ["admin", "store_keeper", "project_manager", "production_manager", "accounts"] },
   { to: "/production-models", label: "Product Models", icon: Settings, roles: ["admin", "receptionist", "production_manager"] },
   { to: "/production-processes", label: "Processes & Machines", icon: Settings, roles: ["admin", "receptionist", "production_manager"] },

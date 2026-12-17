@@ -54,7 +54,7 @@ export function SalesOrdersProvider({ children }: { children: ReactNode }) {
     current.current = [saved, ...current.current.filter(order => order.id !== saved.id)]; setOrders(current.current); return saved;
   };
   return <OrdersContext.Provider value={{ approveSalesOrder: async id => {
-    if (!user || !['admin', 'production_manager'].includes(user.role)) throw new Error('Production Manager or Admin must approve the Sales Order.');
+    if (!user || !['admin', 'project_manager', 'production_manager'].includes(user.role)) throw new Error('Project Manager, Production Manager or Admin must approve the Sales Order.');
     const account = user.id;
     await confirmSave();
     const saved = await workflowRequest<SalesOrder>(`orders/${id.replace('wf-order-', '')}/approve/`, {});

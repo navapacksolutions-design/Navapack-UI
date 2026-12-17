@@ -1,3 +1,4 @@
+import { SalesOrderApprovalButton } from './SalesOrderApprovalButton';
 import { useAuth } from '@erp/context/AuthContext';
 import { NewSalesOrderModal } from './NewSalesOrderModal';
 import { useInventory } from '@erp/context/InventoryContext';
@@ -141,6 +142,8 @@ export function SalesOrderList() {
   const location = useLocation();
   const navigate = useNavigate();
   const canCreateOrder = ['admin', 'receptionist'].includes(user?.role ?? '');
+  const canApproveOrder = ['admin', 'project_manager', 'production_manager'].includes(user?.role ?? '');
+  const pendingOrders = orders.filter(order => !order.salesOrderApproval && order.status === 'Draft');
   const newOrderOpen = location.pathname === '/sales-orders/new' && canCreateOrder;
   const [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -239,6 +242,7 @@ export function SalesOrderList() {
         <Stat label="Created this month" value={stats.thisMonth} hint="New orders" />
       </section>
 
+      {canApproveOrder && <section className="space-y-3 rounded-card border border-amber-200 bg-amber-50/50 p-5" aria-label="Sales Order approval queue"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-navy">Sales Order approvals <span className="ml-2 rounded-full bg-amber-100 px-2 py-1 text-xs text-amber-800">{pendingOrders.length} pending</span></h2><p className="mt-1 text-sm text-gray-600">Review direct orders here before approving them for fulfillment.</p></div><button disabled={loading} onClick={() => void reloadOrders()} className="rounded-card border bg-white px-3 py-2 text-sm">Refresh approvals</button></div>{pendingOrders.map(order => <div key={order.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white p-4"><div><p className="font-semibold text-navy">{order.orderNumber} · {order.customerName}</p><p className="mt-1 text-sm text-gray-500">{formatDate(order.date)} · {order.items?.length ?? 0} items · {order.currency} {order.orderTotal === undefined ? '—' : formatMoney(order.orderTotal)}</p></div><div className="flex flex-wrap items-center gap-2"><Link to={`/sales-orders/${order.id}`} className="rounded-card border px-3 py-2 text-sm text-navy">Review order</Link><SalesOrderApprovalButton order={order}/></div></div>)}{!loading && !pendingOrders.length && <p className="text-sm text-gray-500">No Sales Orders are waiting for approval.</p>}</section>}
       {/* Toolbar */}
       <section aria-label="Filters" className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -288,7 +292,7 @@ export function SalesOrderList() {
                   active ? "bg-navy text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
-                {label} <span className={active ? "text-white/70" : "text-gray-400"}>{count}</span>
+                {label === 'Draft' ? 'Pending Approval' : label} <span className={active ? "text-white/70" : "text-gray-400"}>{count}</span>
               </button>
             );
           })}
@@ -340,7 +344,7 @@ export function SalesOrderList() {
                     <td className="px-5 py-5 align-top"><button type="button" aria-expanded={expanded === order.id} aria-controls={`order-items-${order.id}`} onClick={() => setExpanded(expanded === order.id ? null : order.id)} className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 font-medium text-navy hover:border-emerald-500">{order.items?.length ?? 0} item{order.items?.length === 1 ? '' : 's'}<ChevronDown size={14} className={expanded === order.id ? 'rotate-180' : ''}/></button><p className="mt-2 max-w-[220px] truncate text-xs text-gray-500" title={order.items?.[0]?.itemName}>{order.items?.[0]?.itemName ?? 'No item details'}</p></td>
                     <td className="whitespace-nowrap px-5 py-5 text-right align-top"><p className="font-semibold tabular-nums text-navy">{order.orderTotal === undefined ? '—' : formatMoney(order.orderTotal)}</p><p className="mt-1 text-xs text-gray-500">{order.currency || 'Currency not set'}</p></td>
                     <td className="px-5 py-5 align-top"><JobCardLinks order={order}/><p className="mt-2 text-xs text-gray-500">{order.items?.some(i => i.fulfillmentSource === 'manufacturing') ? 'Manufacturing' : 'Existing stock'}</p></td>
-                    <td className="px-5 py-5 align-top"><StatusBadge status={order.status}/></td>
+                    <td className="px-5 py-5 align-top"><StatusBadge status={order.status === 'Draft' && !order.salesOrderApproval ? 'Pending Approval' : order.status}/></td>
                     <td className="px-5 py-5 align-top"><Link to={`/sales-orders/${order.id}`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-gray-200 px-3 py-1.5 font-medium text-navy hover:bg-gray-50" aria-label={`Open ${order.orderNumber}`}>View<ChevronRight size={14}/></Link></td>
                   </tr>
                   {expanded === order.id && <tr id={`order-items-${order.id}`}><td colSpan={8} className="bg-gray-50/70 px-5 py-4"><div className="overflow-hidden rounded-lg border border-gray-200 bg-white"><div className="flex flex-wrap justify-between gap-2 border-b bg-gray-50 px-4 py-3"><h3 className="font-semibold text-navy">Items · {order.orderNumber}</h3><p className="text-xs text-gray-500">Prices {order.commercialPricing?.taxMode === 'inclusive' ? 'include VAT' : 'exclude VAT'} · VAT {order.taxRate ?? 0}%</p></div><table className="w-full text-sm"><thead className="text-xs text-gray-500"><tr>{['Product / specifications', 'Quantity', 'Rate', 'Line amount'].map(label => <th key={label} className={`px-4 py-3 ${label === 'Product / specifications' ? 'text-left' : 'text-right'}`}>{label}</th>)}</tr></thead><tbody className="divide-y divide-gray-100">{order.items?.map(item => <tr key={item.id}><td className="max-w-md px-4 py-3"><p className="font-medium text-gray-800">{item.itemName}</p>{item.specifications && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-500">{item.specifications}</p>}</td><td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{item.quantity.toLocaleString('en')} {item.unit}</td><td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{formatMoney(item.unitPrice)}</td><td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{formatMoney(item.totalPrice)}</td></tr>)}</tbody></table><p className="border-t px-4 py-3 text-xs text-gray-500">Amounts in {order.currency || 'the order currency'}. The order total includes the approved VAT, LED and discounts.</p></div></td></tr>}

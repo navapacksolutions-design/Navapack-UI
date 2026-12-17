@@ -1,3 +1,4 @@
+import { SalesOrderApprovalButton } from './SalesOrderApprovalButton';
 import { LEDBreakdown } from '@erp/components/LEDFields';
 
 import { workItems } from '@erp/lib/parentJobCards';
@@ -40,11 +41,11 @@ export function SalesOrderDetail() {
 
   const { versions } = useModels(); const { estimates } = useCosting();
 
-  const { id } = useParams(); const { orders, loading: ordersLoading, loadError, reloadOrders, approveSalesOrder } = useSalesOrders(); const order = orders.find(o => o.id === id);
+  const { id } = useParams(); const { orders, loading: ordersLoading, loadError, reloadOrders } = useSalesOrders(); const order = orders.find(o => o.id === id);
 
   const { ledger, allocateStock, directDispatch, dispatch, reverse } = useInventory(); const { cards, load, createLinked } = useJobCards(); const { user } = useAuth(); const { invoices } = useInvoices();
 
-  const [approving, setApproving] = useState(false);
+
 
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [invoiceOpen, setInvoiceOpen] = useState(false);
 
@@ -64,7 +65,7 @@ export function SalesOrderDetail() {
 
   return <div className="space-y-5"><Link to="/sales-orders" className="text-navy underline">Sales Orders</Link><h1 className="text-2xl font-semibold text-navy">{order.orderNumber} · {order.customerName}</h1><p className="text-sm text-gray-500">{order.date} · {order.customerType} · Marketing: {order.marketingPersonName} · Customer PO: {order.requisitionOrder || 'Not recorded'}</p><p className="rounded-card bg-sky-50 p-3 text-sm text-sky-800">Frontend simulation. All receipts, reservations, dispatches and invoices reset on refresh. Quantities retain their own units.</p>{error && <p role="alert" className="text-red-700">{error}</p>}{notice && <p role="status">{notice}</p>}
 
-    <Card><h2 className="font-semibold">Sales Order approval · {order.salesOrderApproval ? 'Approved' : 'Pending approval'}</h2>{order.salesOrderApproval ? <p>Approved by {order.salesOrderApproval.approvedBy} · {order.salesOrderApproval.approvedAt}</p> : <><p className="text-sm">Commercial and operational approvals require the approved authority matrix. Approval and Job Card creation are separate actions. Operational approvals and new Job Cards are currently unavailable pending authority and policy evidence.</p>{user && ['admin', 'production_manager'].includes(user.role) && <button disabled title="Approval unavailable pending authority mapping" className={button} onClick={async () => { setApproving(true); setError(''); try { const approved = await approveSalesOrder(order.id); await load(); setNotice(`${approved.orderNumber} approved. Manufacturing Job Cards are ready for costing review.`); } catch(e) { setError(e instanceof Error ? e.message : 'Unable to approve order.'); } finally { setApproving(false); } }}>{approving ? 'Approving…' : 'Approve Sales Order'}</button>}</>}</Card>
+    <Card className="space-y-3"><h2 className="font-semibold">Sales Order approval � {order.salesOrderApproval ? 'Approved' : 'Pending approval'}</h2>{order.salesOrderApproval ? <p>Approved by {order.salesOrderApproval.approvedBy} � {order.salesOrderApproval.approvedAt}</p> : <><p className="text-sm">This order is waiting for Project Manager, Production Manager or Admin approval. Approval creates a Job Card for manufacturing items; stock items proceed to fulfillment.</p><SalesOrderApprovalButton order={order}/></>}</Card>
 
     {order.generatedQuotationId && <Card><h2 className="font-semibold">Sales Quotation / Proforma Invoice</h2><p className="text-sm">Automatically created from this saved Sales Order. Review the commercial terms before approval and sending.</p><Link className="text-navy underline" to={`/quotations/${order.generatedQuotationId}?preview=1`}>{order.generatedQuotationNumber} · Preview / Print</Link><Link className="ml-4 text-navy underline" to={`/quotations/${order.generatedQuotationId}`}>Review quotation</Link></Card>}
 
