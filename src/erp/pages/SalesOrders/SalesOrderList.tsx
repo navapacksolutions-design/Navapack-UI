@@ -1,3 +1,5 @@
+import { useAuth } from '@erp/context/AuthContext';
+import { NewSalesOrderModal } from './NewSalesOrderModal';
 import { useInventory } from '@erp/context/InventoryContext';
 import { useJobCards } from '@erp/context/JobCardsContext';
 import { orderFulfillmentStatus } from '@erp/lib/fulfillment';
@@ -124,6 +126,8 @@ function TableSkeleton() {
 // ---------------------------------------------------------------------------
 
 export function SalesOrderList() {
+  const { user } = useAuth();
+  const [createdMessage, setCreatedMessage] = useState('');
   const { orders: sourceOrders, loading, loadError, reloadOrders } = useSalesOrders();
   const { ledger } = useInventory();
   const { cards, load } = useJobCards();
@@ -136,7 +140,8 @@ export function SalesOrderList() {
   const orders = useMemo(() => sourceOrders.map(order => ({ ...order, status: orderFulfillmentStatus(order, ledger, cards) })), [sourceOrders, ledger, cards]);
   const location = useLocation();
   const navigate = useNavigate();
-  useEffect(() => { if (location.pathname === '/sales-orders/new') navigate('/quotations', { replace: true }); }, [location.pathname, navigate]);
+  const canCreateOrder = ['admin', 'receptionist'].includes(user?.role ?? '');
+  const newOrderOpen = location.pathname === '/sales-orders/new' && canCreateOrder;
   const [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -196,13 +201,16 @@ export function SalesOrderList() {
 
   return (
     <div className="space-y-6">
+      {newOrderOpen && <NewSalesOrderModal onClose={() => navigate('/sales-orders')} onCreated={number => setCreatedMessage(`Sales Order ${number} created. It is ready for manager approval.`)} />}
+      {createdMessage && <p role="status" className="rounded-card bg-emerald-50 p-3 text-sm text-emerald-800">{createdMessage}</p>}
       {/* Header */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-navy">Sales Orders</h1>
-          <p className="mt-1 text-sm text-gray-500">Approved quotations appear here automatically as Sales Orders. Open an order to manage fulfillment.</p>
+          <p className="mt-1 text-sm text-gray-500">Create a Sales Order directly or start from an approved quotation. Open an order to manage fulfillment.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap max-w-full">
+          {canCreateOrder && <button type="button" onClick={() => navigate('/sales-orders/new')} className="flex items-center gap-2 rounded-card bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90"><Plus size={16}/> Add Sales Order</button>}
           <button
             type="button"
             onClick={() => downloadCsv(filtered)}
@@ -303,7 +311,7 @@ export function SalesOrderList() {
         ) : loadError ? (<div className="p-6 text-sm text-red-700">Unable to load Sales Orders. Use Reload Sales Orders to retry.</div>) : orders.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="font-medium text-navy">No sales orders yet</p>
-            <p className="mt-1 text-sm text-gray-500">Approve a submitted quotation to create its Sales Order automatically.</p>
+            <p className="mt-1 text-sm text-gray-500">Add a Sales Order directly, or approve a submitted quotation to create one automatically.</p>
             <button type="button" onClick={() => navigate('/quotations')} className="mt-4 inline-flex items-center gap-2 rounded-card bg-navy px-4 py-2 text-sm font-medium text-white hover:opacity-90">
               <Plus size={16} /> Start with quotation
             </button>
@@ -328,7 +336,7 @@ export function SalesOrderList() {
                   <tr className={`transition-colors hover:bg-emerald-50/40 ${expanded === order.id ? 'bg-emerald-50/40' : ''}`}>
                     <td className="px-5 py-5 align-top"><Link to={`/sales-orders/${order.id}`} className="whitespace-nowrap font-semibold text-navy hover:underline">{order.orderNumber}</Link><p className="mt-1 text-xs text-gray-500">{formatDate(order.date)}</p></td>
                     <td className="max-w-[220px] px-5 py-5 align-top"><p className="font-medium text-gray-900">{order.customerName}</p><p className="mt-1 text-xs text-gray-500">{[order.customerType, order.marketingPersonName].filter(Boolean).join(' · ') || '—'}</p>{order.requisitionOrder && <p className="mt-1 text-xs text-gray-500">PO: {order.requisitionOrder}</p>}</td>
-                    <td className="px-5 py-5 align-top">{order.quotationNumber ? <><p className="font-medium text-navy">{order.quotationNumber}</p><p className="mt-1 text-xs text-gray-500">Revision {order.quotationRevision ?? 1}{order.salesOrderApproval ? ' · Approved' : ''}</p></> : <span className="text-gray-400">—</span>}</td>
+                    <td className="px-5 py-5 align-top">{order.quotationNumber ? <><p className="font-medium text-navy">{order.quotationNumber}</p><p className="mt-1 text-xs text-gray-500">Revision {order.quotationRevision ?? 1}{order.salesOrderApproval ? ' · Approved' : ''}</p></> : <span className="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-600">Direct order</span>}</td>
                     <td className="px-5 py-5 align-top"><button type="button" aria-expanded={expanded === order.id} aria-controls={`order-items-${order.id}`} onClick={() => setExpanded(expanded === order.id ? null : order.id)} className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 font-medium text-navy hover:border-emerald-500">{order.items?.length ?? 0} item{order.items?.length === 1 ? '' : 's'}<ChevronDown size={14} className={expanded === order.id ? 'rotate-180' : ''}/></button><p className="mt-2 max-w-[220px] truncate text-xs text-gray-500" title={order.items?.[0]?.itemName}>{order.items?.[0]?.itemName ?? 'No item details'}</p></td>
                     <td className="whitespace-nowrap px-5 py-5 text-right align-top"><p className="font-semibold tabular-nums text-navy">{order.orderTotal === undefined ? '—' : formatMoney(order.orderTotal)}</p><p className="mt-1 text-xs text-gray-500">{order.currency || 'Currency not set'}</p></td>
                     <td className="px-5 py-5 align-top"><JobCardLinks order={order}/><p className="mt-2 text-xs text-gray-500">{order.items?.some(i => i.fulfillmentSource === 'manufacturing') ? 'Manufacturing' : 'Existing stock'}</p></td>
