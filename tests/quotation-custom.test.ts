@@ -5,7 +5,7 @@ import { calculateConfiguredLED } from '../src/erp/lib/led';
 test('custom quotations support new items, VAT, LED and the requested terms', () => {
  const q = createQuotation(COMPANY_DEFAULTS, [], { id: 'test', name: 'Test', role: 'admin' } as any);
  assert.equal(q.terms.paymentTerms, 'Within 30 days from invoice date');
- assert.equal(q.terms.quantityTolerance, 10);
+ assert.equal(q.terms.disclaimer, 'The final qty shall be +/- 10% than the ordered qty');
  assert.match(q.terms.priceValidity, /^14 days from the date of quotation/);
  q.customer = { ...q.customer, customerId: '1', name: 'Test customer' }; q.salesRepresentative = 'Test'; q.taxMode = 'exclusive';
  const led = { applies: true, eligibleWeightKG: 10, percentageBase: 'net-selling' as const, usdToUGX: 3700, fxDate: q.date, vatOnLED: true, conversion: { productId: '', originalQuantity: 10, originalUnit: 'kg', convertedKG: 10 } };
